@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Time Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --card: #334155;
+            --border: #475569;
+            --accent: #38bdf8;
+            --green: #34d399;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .header h1 { font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+        .header-right { text-align: right; }
+        .header-date { font-size: 15px; color: var(--text); font-weight: 500; }
+        .header-time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+        /* Layout */
+        .layout { display: grid; gap: 18px; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+
+        /* Cards */
+        .card { background: var(--surface); border-radius: var(--radius); padding: 24px; border: 1px solid rgba(71,85,105,0.6); }
+
+        /* Timer Card */
+        .timer-card { text-align: center; padding: 32px 24px; }
+        .timer-status {
+            font-size: 11px; text-transform: uppercase; letter-spacing: 2.5px;
+            font-weight: 700; margin-bottom: 10px; display: inline-block;
+            padding: 3px 10px; border-radius: 99px;
+        }
+        .timer-status.idle    { color: var(--muted); background: rgba(148,163,184,0.1); }
+        .timer-status.working { color: var(--green); background: rgba(52,211,153,0.12); }
+        .timer-status.break   { color: var(--yellow); background: rgba(251,191,36,0.12); }
+        .timer-pause-sub { color: var(--yellow); font-size: 13px; margin-bottom: 10px; min-height: 18px; }
+
+        .timer-display {
+            font-size: 68px; font-weight: 800; font-variant-numeric: tabular-nums;
+            letter-spacing: -3px; line-height: 1; margin: 12px 0 8px;
+            transition: color 0.3s;
+        }
+        .timer-display.idle    { color: var(--muted); }
+        .timer-display.working { color: var(--text); }
+        .timer-display.break   { color: var(--yellow); }
+
+        .timer-today { color: var(--muted); font-size: 13px; margin-bottom: 28px; }
+
+        .btn-group { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .btn {
+            padding: 11px 24px; border-radius: 8px; border: none;
+            font-size: 14px; font-weight: 600; cursor: pointer;
+            transition: transform 0.12s, opacity 0.12s;
+            display: inline-flex; align-items: center; gap: 7px;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.88; }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-start   { background: var(--green); color: #0d2b1e; }
+        .btn-break   { background: var(--yellow); color: #2d1f00; }
+        .btn-resume  { background: var(--accent); color: #062030; }
+        .btn-end     { background: var(--red); color: #fff; }
+        .btn-ghost   { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+
+        /* Week Goal Card */
+        .goal-card { display: flex; flex-direction: column; }
+        .goal-hours { font-size: 52px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -2px; margin: 4px 0; }
+        .goal-sub { color: var(--muted); font-size: 13px; margin-bottom: auto; padding-bottom: 20px; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+        .progress-label span:first-child { color: var(--text); font-weight: 600; }
+        .progress-label span:last-child { color: var(--muted); }
+        .progress-track { background: var(--card); border-radius: 99px; height: 9px; overflow: hidden; }
+        .progress-fill {
+            height: 100%; border-radius: 99px;
+            background: linear-gradient(90deg, #38bdf8, #34d399);
+            transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+        }
+        .progress-fill.over { background: linear-gradient(90deg, #34d399, #fbbf24); }
+
+        /* Stat Cards */
+        .stat-card { display: flex; flex-direction: column; gap: 5px; }
+        .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+        .stat-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+        .stat-sub { font-size: 12px; color: var(--muted); }
+
+        /* Delta / comparison */
+        .delta { font-size: 14px; font-weight: 700; margin-top: 6px; }
+        .delta-ahead  { color: var(--green); }
+        .delta-behind { color: var(--red); }
+        .delta-exact  { color: var(--muted); }
+        .delta-hint   { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+        /* Chart Section */
+        .chart-tabs { display: flex; gap: 2px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+        .chart-tab {
+            padding: 8px 16px; border: none; background: transparent;
+            color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 500;
+            transition: color 0.15s; border-bottom: 2px solid transparent; margin-bottom: -1px;
+        }
+        .chart-tab:hover { color: var(--text); }
+        .chart-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+        .chart-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .chart-nav-title { font-size: 14px; font-weight: 600; }
+        .chart-nav-btns { display: flex; gap: 6px; }
+        .nav-btn {
+            background: var(--card); border: 1px solid var(--border); color: var(--text);
+            width: 30px; height: 30px; border-radius: 6px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; font-size: 15px;
+            transition: background 0.12s;
+        }
+        .nav-btn:hover { background: var(--border); }
+        .chart-wrap { position: relative; height: 260px; }
+
+        /* Session Log */
+        .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .section-title { font-size: 15px; font-weight: 700; }
+        .log-actions { display: flex; gap: 8px; }
+
+        .session-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .session-table th {
+            text-align: left; color: var(--muted); font-weight: 600;
+            font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px;
+            padding: 8px 10px; border-bottom: 1px solid var(--border);
+        }
+        .session-table td { padding: 11px 10px; border-bottom: 1px solid rgba(71,85,105,0.3); vertical-align: middle; }
+        .session-table tbody tr:last-child td { border-bottom: none; }
+        .session-table tbody tr:hover td { background: rgba(255,255,255,0.025); }
+
+        .badge {
+            display: inline-block; padding: 2px 9px; border-radius: 99px;
+            font-size: 12px; font-weight: 600;
+        }
+        .badge-blue   { background: rgba(56,189,248,0.15); color: var(--accent); }
+        .badge-yellow { background: rgba(251,191,36,0.13); color: var(--yellow); }
+
+        .del-btn {
+            background: none; border: none; color: var(--muted); cursor: pointer;
+            font-size: 14px; padding: 3px 6px; border-radius: 4px; transition: all 0.12s;
+        }
+        .del-btn:hover { color: var(--red); background: rgba(248,113,113,0.1); }
+
+        .empty-state { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 14px; }
+
+        /* Export */
+        .export-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); }
+
+        @media (max-width: 900px) {
+            .row-2 { grid-template-columns: 1fr; }
+            .row-4 { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 560px) {
+            .row-4 { grid-template-columns: 1fr 1fr; }
+            .timer-display { font-size: 52px; }
+            body { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Work Tracker</h1>
+        <div class="header-right">
+            <div class="header-date" id="hdr-date"></div>
+            <div class="header-time" id="hdr-time"></div>
+        </div>
+    </div>
+
+    <div class="layout">
+
+        <!-- Row 1: Timer + Weekly Goal -->
+        <div class="row-2">
+            <div class="card timer-card">
+                <div class="timer-status idle" id="t-status">IDLE</div>
+                <div class="timer-display idle" id="t-display">00:00:00</div>
+                <div class="timer-today" id="t-today">Today: 0h 00m worked</div>
+                <div class="timer-pause-sub" id="t-pause-sub"></div>
+                <div class="btn-group">
+                    <button class="btn btn-start"  id="btn-start"  onclick="timerStart()">&#9654; Start</button>
+                    <button class="btn btn-break"  id="btn-break"  onclick="timerBreak()"  disabled>&#9646;&#9646; Pause</button>
+                    <button class="btn btn-end"    id="btn-stop"   onclick="timerStop()"   disabled>&#9632; End</button>
+                </div>
+            </div>
+
+            <div class="card goal-card">
+                <div class="stat-label">Weekly Goal Progress</div>
+                <div class="goal-hours" id="wk-hours">0h 00m</div>
+                <div class="goal-sub" id="wk-sub">of 40 hours &mdash; 0% complete</div>
+                <div>
+                    <div class="progress-label">
+                        <span id="wk-label">This Week</span>
+                        <span id="wk-remain">40h 00m remaining</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="wk-bar" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Stat Cards -->
+        <div class="row-4">
+            <div class="card stat-card">
+                <div class="stat-label">Today</div>
+                <div class="stat-value" id="s-today">0h 00m</div>
+                <div class="stat-sub"  id="s-today-sub">0 sessions</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">This Week</div>
+                <div class="stat-value" id="s-week">0h 00m</div>
+                <div class="stat-sub"  id="s-week-sub">&mdash;</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">This Month</div>
+                <div class="stat-value" id="s-month">0h 00m</div>
+                <div class="stat-sub"  id="s-month-sub">&mdash;</div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">This Year</div>
+                <div class="stat-value" id="s-year">0h 00m</div>
+                <div class="stat-sub"  id="s-year-sub">&mdash;</div>
+            </div>
+        </div>
+
+        <!-- Row 2b: Last Week + Last Month comparison -->
+        <div class="row-2">
+            <div class="card stat-card">
+                <div class="stat-label">Last Week</div>
+                <div class="stat-value" id="s-lw">—</div>
+                <div class="stat-sub"   id="s-lw-sub">&mdash;</div>
+                <div class="delta"      id="s-lw-delta"></div>
+                <div class="delta-hint" id="s-lw-hint"></div>
+            </div>
+            <div class="card stat-card">
+                <div class="stat-label">Last Month</div>
+                <div class="stat-value" id="s-lm">—</div>
+                <div class="stat-sub"   id="s-lm-sub">&mdash;</div>
+                <div class="delta"      id="s-lm-delta"></div>
+                <div class="delta-hint" id="s-lm-hint"></div>
+            </div>
+        </div>
+
+        <!-- Row 3: Charts -->
+        <div class="card">
+            <div class="chart-tabs">
+                <button class="chart-tab active" data-tab="week"    onclick="switchTab(this)">Week</button>
+                <button class="chart-tab"        data-tab="month"   onclick="switchTab(this)">Month</button>
+                <button class="chart-tab"        data-tab="year"    onclick="switchTab(this)">Year</button>
+                <button class="chart-tab"        data-tab="alltime" onclick="switchTab(this)">All Time</button>
+            </div>
+            <div class="chart-nav">
+                <div class="chart-nav-title" id="chart-title">This Week</div>
+                <div class="chart-nav-btns">
+                    <button class="nav-btn" title="Previous" onclick="chartNav(-1)">&#8249;</button>
+                    <button class="nav-btn" title="Current"  onclick="chartNav(0)">&#8226;</button>
+                    <button class="nav-btn" title="Next"     onclick="chartNav(1)">&#8250;</button>
+                </div>
+            </div>
+            <div class="chart-wrap"><canvas id="main-chart"></canvas></div>
+        </div>
+
+        <!-- Row 4: Session Log -->
+        <div class="card">
+            <div class="log-header">
+                <div class="section-title">Session History</div>
+                <div class="log-actions">
+                    <button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="exportCSV()">Export CSV</button>
+                    <button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="clearAll()">Clear All</button>
+                </div>
+            </div>
+            <div id="session-log"></div>
+        </div>
+
+    </div>
+
+<script>
+// ─── Constants ───────────────────────────────────────────────────────────────
+const STORE_KEY  = 'wt_sessions_v2';
+const ACTIVE_KEY = 'wt_active_v2';
+const GOAL_MS    = 40 * 3600000; // 40 hours in ms
+
+// ─── Persistence ─────────────────────────────────────────────────────────────
+const db = {
+    load()   { try { return JSON.parse(localStorage.getItem(STORE_KEY))  || {sessions:[]}; } catch { return {sessions:[]}; } },
+    save(d)  { localStorage.setItem(STORE_KEY,  JSON.stringify(d)); },
+    loadAct(){ try { return JSON.parse(localStorage.getItem(ACTIVE_KEY)); } catch { return null; } },
+    saveAct(a){ a ? localStorage.setItem(ACTIVE_KEY, JSON.stringify(a)) : localStorage.removeItem(ACTIVE_KEY); }
+};
+
+// ─── Timer State ─────────────────────────────────────────────────────────────
+let T = { status: 'idle', sessionStart: null, breakStart: null, totalBreakMs: 0, id: null };
+
+function restoreActive() {
+    const a = db.loadAct();
+    if (a && a.sessionStart) { T = a; }
+}
+
+// ─── Timer Controls ───────────────────────────────────────────────────────────
+function timerStart() {
+    if (T.status !== 'idle') return;
+    T = { status: 'working', sessionStart: Date.now(), breakStart: null, totalBreakMs: 0, id: uid() };
+    db.saveAct(T);
+    syncButtons();
+}
+
+function timerBreak() {
+    const now = Date.now();
+    if (T.status === 'working') {
+        T.status = 'break'; T.breakStart = now;
+    } else if (T.status === 'break') {
+        T.totalBreakMs += now - T.breakStart;
+        T.status = 'working'; T.breakStart = null;
+    }
+    db.saveAct(T);
+    syncButtons();
+}
+
+function timerStop() {
+    if (T.status === 'idle') return;
+    const now = Date.now();
+    let breakMs = T.totalBreakMs;
+    if (T.status === 'break' && T.breakStart) breakMs += now - T.breakStart;
+    const workedMs = Math.max(0, (now - T.sessionStart) - breakMs);
+
+    if (workedMs >= 30000) { // discard sessions under 30s
+        const d = db.load();
+        d.sessions.push({
+            id: T.id,
+            date: fmtDate(new Date(T.sessionStart)),
+            startTime: T.sessionStart,
+            endTime: now,
+            workedMs,
+            breakMs
+        });
+        db.save(d);
+    }
+
+    T = { status: 'idle', sessionStart: null, breakStart: null, totalBreakMs: 0, id: null };
+    db.saveAct(null);
+    syncButtons();
+    refreshAll();
+}
+
+// ─── Button Sync ─────────────────────────────────────────────────────────────
+function syncButtons() {
+    const bs = document.getElementById('btn-start');
+    const bb = document.getElementById('btn-break');
+    const bx = document.getElementById('btn-stop');
+    const st = document.getElementById('t-status');
+    const td = document.getElementById('t-display');
+
+    bs.disabled = T.status !== 'idle';
+    bb.disabled = T.status === 'idle';
+    bx.disabled = T.status === 'idle';
+
+    if (T.status === 'idle') {
+        st.textContent = 'IDLE';           st.className = 'timer-status idle';
+        td.className   = 'timer-display idle';
+        bb.textContent = '⏸ Pause';       bb.className = 'btn btn-break';
+    } else if (T.status === 'working') {
+        st.textContent = 'WORKING';        st.className = 'timer-status working';
+        td.className   = 'timer-display working';
+        bb.textContent = '⏸ Pause';       bb.className = 'btn btn-break';
+    } else {
+        st.textContent = 'PAUSED';         st.className = 'timer-status break';
+        td.className   = 'timer-display break';
+        bb.textContent = '▶ Resume';       bb.className = 'btn btn-resume';
+    }
+}
+
+// ─── Live Tick ────────────────────────────────────────────────────────────────
+function tick() {
+    const now = Date.now();
+    const nd  = new Date();
+
+    document.getElementById('hdr-date').textContent = nd.toLocaleDateString('en-US', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    document.getElementById('hdr-time').textContent = nd.toLocaleTimeString();
+
+    const disp = document.getElementById('t-display');
+    if (T.status === 'idle') {
+        disp.textContent = '00:00:00';
+    } else if (T.status === 'working') {
+        disp.textContent = msHMS(now - T.sessionStart - T.totalBreakMs);
+    } else {
+        disp.textContent = msHMS(now - T.breakStart);
+    }
+
+    document.getElementById('t-today').textContent = 'Today: ' + msHM(todayMs()) + ' worked';
+
+    const pauseSub = document.getElementById('t-pause-sub');
+    const todayPauseMs = todayPausedMs();
+    pauseSub.textContent = todayPauseMs >= 60000 ? 'Paused today: ' + msHM(todayPauseMs) : '';
+
+    updateWeekGoal();
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+function refreshAll() {
+    updateStats();
+    updateChart();
+    renderLog();
+}
+
+function updateStats() {
+    const d = db.load();
+    const now = new Date();
+    const todStr = fmtDate(now);
+
+    const todSessions = d.sessions.filter(s => s.date === todStr);
+    let todMs = todSessions.reduce((a, s) => a + s.workedMs, 0);
+    if (T.status !== 'idle' && fmtDate(new Date(T.sessionStart)) === todStr) todMs += liveWorkedMs();
+    set('s-today',     msHM(todMs));
+    set('s-today-sub', todSessions.length + ' session' + (todSessions.length !== 1 ? 's' : ''));
+
+    const ws = weekStart(now);
+    const we = new Date(ws); we.setDate(we.getDate()+7);
+    let wkMs = d.sessions.filter(s => inRange(s.startTime, ws, we)).reduce((a,s) => a + s.workedMs, 0);
+    if (T.status !== 'idle' && inRange(T.sessionStart, ws, we)) wkMs += liveWorkedMs();
+    set('s-week',     msHM(wkMs));
+    set('s-week-sub', fmtShort(ws) + ' – ' + fmtShort(new Date(we.getTime()-86400000)));
+
+    const mMs = d.sessions.filter(s => sameMonth(s.startTime, now)).reduce((a,s) => a + s.workedMs, 0);
+    set('s-month',     msHM(mMs));
+    set('s-month-sub', now.toLocaleDateString('en-US',{month:'long',year:'numeric'}));
+
+    const yMs = d.sessions.filter(s => new Date(s.startTime).getFullYear() === now.getFullYear()).reduce((a,s) => a + s.workedMs, 0);
+    set('s-year',     msHM(yMs));
+    set('s-year-sub', now.getFullYear().toString());
+
+    updatePeriodComparisons(d, now);
+}
+
+function updatePeriodComparisons(d, now) {
+    // Last week vs 40h goal
+    const thisWS    = weekStart(now);
+    const lastWS    = new Date(thisWS); lastWS.setDate(lastWS.getDate() - 7);
+    const lwSessions = d.sessions.filter(s => inRange(s.startTime, lastWS, thisWS));
+    const lwMs       = lwSessions.reduce((a,s) => a + s.workedMs, 0);
+    set('s-lw-sub', fmtShort(lastWS) + ' – ' + fmtShort(new Date(thisWS.getTime() - 86400000)));
+    if (lwSessions.length === 0) {
+        set('s-lw', '—');
+        clearDelta('s-lw-delta', 's-lw-hint', 'No sessions tracked that week');
+    } else {
+        set('s-lw', msHM(lwMs));
+        setDelta('s-lw-delta', 's-lw-hint', lwMs - GOAL_MS);
+    }
+
+    // Last month vs proportional goal (40h × days_in_month / 7)
+    const lmRef      = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const lmY        = lmRef.getFullYear(), lmM = lmRef.getMonth();
+    const lmDays     = new Date(lmY, lmM + 1, 0).getDate();
+    const lmGoal     = 40 * (lmDays / 7) * 3600000;
+    const lmStart    = new Date(lmY, lmM, 1);
+    const lmEnd      = new Date(lmY, lmM + 1, 1);
+    const lmSessions = d.sessions.filter(s => inRange(s.startTime, lmStart, lmEnd));
+    const lmMs       = lmSessions.reduce((a,s) => a + s.workedMs, 0);
+    set('s-lm-sub', lmRef.toLocaleDateString('en-US', {month:'long', year:'numeric'}));
+    if (lmSessions.length === 0) {
+        set('s-lm', '—');
+        clearDelta('s-lm-delta', 's-lm-hint', 'No sessions tracked that month');
+    } else {
+        set('s-lm', msHM(lmMs));
+        setDelta('s-lm-delta', 's-lm-hint', lmMs - lmGoal);
+    }
+}
+
+function clearDelta(deltaId, hintId, msg) {
+    const el = document.getElementById(deltaId);
+    const hint = document.getElementById(hintId);
+    if (el)   { el.textContent = ''; el.className = 'delta'; }
+    if (hint) { hint.textContent = msg; }
+}
+
+function setDelta(deltaId, hintId, deltaMs) {
+    const el   = document.getElementById(deltaId);
+    const hint = document.getElementById(hintId);
+    if (!el) return;
+    const abs = Math.abs(deltaMs);
+    if (abs < 60000) {
+        el.textContent   = '✓ On target';
+        el.className     = 'delta delta-exact';
+        hint.textContent = 'Right on goal';
+    } else if (deltaMs > 0) {
+        el.textContent   = '▲ +' + msHM(abs) + ' surplus';
+        el.className     = 'delta delta-ahead';
+        hint.textContent = 'You can take some time off';
+    } else {
+        el.textContent   = '▼ −' + msHM(abs) + ' deficit';
+        el.className     = 'delta delta-behind';
+        hint.textContent = 'You need to work more to catch up';
+    }
+}
+
+function updateWeekGoal() {
+    const d = db.load();
+    const now = new Date();
+    const ws = weekStart(now), we = new Date(ws); we.setDate(we.getDate()+7);
+    let wkMs = d.sessions.filter(s => inRange(s.startTime, ws, we)).reduce((a,s) => a + s.workedMs, 0);
+    if (T.status !== 'idle' && inRange(T.sessionStart, ws, we)) wkMs += liveWorkedMs();
+
+    const pct = Math.min(100, (wkMs / GOAL_MS) * 100);
+    set('wk-hours', msHM(wkMs));
+    set('wk-sub',   'of 40 hours — ' + Math.round(pct) + '% complete');
+    document.getElementById('wk-bar').style.width = pct + '%';
+    document.getElementById('wk-bar').className = 'progress-fill' + (pct >= 100 ? ' over' : '');
+
+    if (pct >= 100) {
+        set('wk-remain', 'Goal reached!');
+    } else {
+        set('wk-remain', msHM(GOAL_MS - wkMs) + ' remaining');
+    }
+}
+
+// ─── Charts ───────────────────────────────────────────────────────────────────
+let chart       = null;
+let currentTab  = 'week';
+let chartOffset = 0;
+
+function switchTab(btn) {
+    currentTab  = btn.dataset.tab;
+    chartOffset = 0;
+    document.querySelectorAll('.chart-tab').forEach(t => t.classList.toggle('active', t === btn));
+    updateChart();
+}
+
+function chartNav(dir) {
+    if (dir === 0) chartOffset = 0; else chartOffset += dir;
+    if (chartOffset > 0) chartOffset = 0;
+    updateChart();
+}
+
+function updateChart() {
+    const data = db.load();
+    const now  = new Date();
+    let labels = [], values = [], goalLine = [], title = '';
+
+    if (currentTab === 'week') {
+        const ref = new Date(now); ref.setDate(ref.getDate() + chartOffset * 7);
+        const ws  = weekStart(ref);
+        title = chartOffset === 0 ? 'This Week' : rangeStr(ws, 6);
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(ws); d.setDate(d.getDate() + i);
+            const ds = fmtDate(d);
+            labels.push(d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}));
+            let ms = data.sessions.filter(s => s.date === ds).reduce((a,s) => a + s.workedMs, 0);
+            if (chartOffset === 0 && ds === fmtDate(now)) ms = todayMs(data);
+            values.push(msHDec(ms));
+            goalLine.push(8);
+        }
+    }
+
+    else if (currentTab === 'month') {
+        const ref = new Date(now.getFullYear(), now.getMonth() + chartOffset, 1);
+        const y = ref.getFullYear(), m = ref.getMonth();
+        const days = new Date(y, m+1, 0).getDate();
+        title = ref.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+        for (let d = 1; d <= days; d++) {
+            const ds = y + '-' + pad(m+1) + '-' + pad(d);
+            labels.push(d.toString());
+            let ms = data.sessions.filter(s => s.date === ds).reduce((a,s) => a + s.workedMs, 0);
+            if (chartOffset === 0 && ds === fmtDate(now)) ms = todayMs(data);
+            values.push(msHDec(ms));
+            goalLine.push(8);
+        }
+    }
+
+    else if (currentTab === 'year') {
+        const y = now.getFullYear() + chartOffset;
+        title = y.toString();
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        for (let m = 0; m < 12; m++) {
+            labels.push(months[m]);
+            const ms = data.sessions.filter(s => {
+                const d = new Date(s.startTime);
+                return d.getFullYear() === y && d.getMonth() === m;
+            }).reduce((a,s) => a + s.workedMs, 0);
+            values.push(msHDec(ms));
+            const weeksInMonth = new Date(y, m+1, 0).getDate() / 7;
+            goalLine.push(Math.round(40 * weeksInMonth * 10) / 10);
+        }
+    }
+
+    else { // alltime — weekly totals
+        title = 'All Time (Weekly)';
+        if (!data.sessions.length) {
+            labels = ['No data']; values = [0]; goalLine = [40];
+        } else {
+            const times = data.sessions.map(s => s.startTime);
+            const minWS = weekStart(new Date(Math.min(...times)));
+            const maxWS = weekStart(new Date(Math.max(...times)));
+            let cur = new Date(minWS);
+            while (cur <= maxWS) {
+                const nxt = new Date(cur); nxt.setDate(nxt.getDate()+7);
+                labels.push(cur.toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+                const ms = data.sessions.filter(s => inRange(s.startTime, cur, nxt)).reduce((a,s) => a + s.workedMs, 0);
+                values.push(msHDec(ms));
+                goalLine.push(40);
+                cur.setDate(cur.getDate()+7);
+            }
+        }
+    }
+
+    set('chart-title', title);
+    drawChart(labels, values, goalLine);
+}
+
+function drawChart(labels, values, goal) {
+    const ctx = document.getElementById('main-chart').getContext('2d');
+    if (chart) chart.destroy();
+
+    const isLine = currentTab === 'alltime';
+    const goalLabel = currentTab === 'week' ? '8h/day goal' : currentTab === 'year' ? 'Monthly goal' : '40h goal';
+
+    chart = new Chart(ctx, {
+        type: isLine ? 'line' : 'bar',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'Hours Worked',
+                    data: values,
+                    backgroundColor: isLine ? 'rgba(56,189,248,0.15)' : values.map(v => v > 0 ? 'rgba(56,189,248,0.75)' : 'rgba(56,189,248,0.12)'),
+                    borderColor: '#38bdf8',
+                    borderWidth: isLine ? 2 : 1,
+                    borderRadius: isLine ? 0 : 5,
+                    fill: isLine,
+                    tension: 0.35,
+                    pointBackgroundColor: '#38bdf8',
+                    pointRadius: isLine ? 3 : 0,
+                    pointHoverRadius: isLine ? 5 : 0,
+                },
+                {
+                    label: goalLabel,
+                    data: goal,
+                    type: 'line',
+                    borderColor: 'rgba(251,191,36,0.55)',
+                    borderWidth: 1.5,
+                    borderDash: [5, 4],
+                    pointRadius: 0,
+                    fill: false,
+                    tension: 0,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: '#94a3b8', font: {size:12}, boxWidth: 12, usePointStyle: true } },
+                tooltip: {
+                    backgroundColor: '#1e293b',
+                    borderColor: '#475569',
+                    borderWidth: 1,
+                    titleColor: '#f1f5f9',
+                    bodyColor: '#94a3b8',
+                    callbacks: {
+                        label(c) {
+                            if (c.datasetIndex === 0) {
+                                const h = Math.floor(c.raw), m = Math.round((c.raw - h)*60);
+                                return '  ' + h + 'h ' + pad(m) + 'm worked';
+                            }
+                            return '  ' + c.raw + 'h goal';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { color: 'rgba(71,85,105,0.25)' }, ticks: { color: '#94a3b8', font:{size:11} } },
+                y: {
+                    grid: { color: 'rgba(71,85,105,0.25)' },
+                    ticks: { color: '#94a3b8', font:{size:11}, callback: v => v + 'h' },
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+// ─── Session Log ──────────────────────────────────────────────────────────────
+function renderLog() {
+    const d = db.load();
+    const el = document.getElementById('session-log');
+    if (!d.sessions.length) {
+        el.innerHTML = '<div class="empty-state">No sessions yet. Hit Start to begin tracking.</div>';
+        return;
+    }
+    const rows = [...d.sessions].reverse().slice(0, 100).map(s => `
+        <tr>
+            <td>${new Date(s.startTime).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td>
+            <td>${fmtTime(s.startTime)}</td>
+            <td>${fmtTime(s.endTime)}</td>
+            <td><span class="badge badge-blue">${msHM(s.workedMs)}</span></td>
+            <td>${s.breakMs > 60000 ? '<span class="badge badge-yellow">'+msHM(s.breakMs)+'</span>' : '<span style="color:var(--muted)">—</span>'}</td>
+            <td><button class="del-btn" onclick="delSession('${s.id}')" title="Delete">✕</button></td>
+        </tr>`).join('');
+    el.innerHTML = `
+        <table class="session-table">
+            <thead><tr>
+                <th>Date</th><th>Start</th><th>End</th>
+                <th>Worked</th><th>Break</th><th></th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+        </table>`;
+}
+
+function delSession(id) {
+    if (!confirm('Delete this session?')) return;
+    const d = db.load();
+    d.sessions = d.sessions.filter(s => s.id !== id);
+    db.save(d);
+    refreshAll();
+}
+
+function clearAll() {
+    if (!confirm('Delete ALL sessions? This cannot be undone.')) return;
+    db.save({sessions:[]});
+    refreshAll();
+}
+
+// ─── Export ───────────────────────────────────────────────────────────────────
+function exportCSV() {
+    const d = db.load();
+    if (!d.sessions.length) { alert('No sessions to export.'); return; }
+    const rows = [['Date','Start','End','Worked (min)','Break (min)']];
+    d.sessions.forEach(s => rows.push([
+        s.date,
+        new Date(s.startTime).toLocaleTimeString(),
+        new Date(s.endTime).toLocaleTimeString(),
+        Math.round(s.workedMs / 60000),
+        Math.round(s.breakMs  / 60000)
+    ]));
+    const csv  = rows.map(r => r.join(',')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = 'work-sessions-' + fmtDate(new Date()) + '.csv';
+    a.click();
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function todayMs(data) {
+    data = data || db.load();
+    const ds  = fmtDate(new Date());
+    let ms = data.sessions.filter(s => s.date === ds).reduce((a,s) => a + s.workedMs, 0);
+    if (T.status !== 'idle' && fmtDate(new Date(T.sessionStart)) === ds) ms += liveWorkedMs();
+    return ms;
+}
+
+function todayPausedMs() {
+    const data = db.load();
+    const ds = fmtDate(new Date());
+    let ms = data.sessions.filter(s => s.date === ds).reduce((a, s) => a + s.breakMs, 0);
+    if (T.status !== 'idle' && fmtDate(new Date(T.sessionStart)) === ds) {
+        ms += T.totalBreakMs;
+        if (T.status === 'break') ms += Date.now() - T.breakStart;
+    }
+    return ms;
+}
+
+function liveWorkedMs() {
+    if (T.status === 'idle') return 0;
+    const now = Date.now();
+    let ms = now - T.sessionStart - T.totalBreakMs;
+    if (T.status === 'break') ms -= (now - T.breakStart);
+    return Math.max(0, ms);
+}
+
+function weekStart(date) {
+    const d = new Date(date);
+    const day = d.getDay();
+    d.setDate(d.getDate() + (day === 0 ? -6 : 1 - day));
+    d.setHours(0, 0, 0, 0);
+    return d;
+}
+
+function inRange(ts, start, end) {
+    const d = new Date(ts);
+    return d >= start && d < end;
+}
+
+function sameMonth(ts, ref) {
+    const d = new Date(ts);
+    return d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth();
+}
+
+function msHMS(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return pad(Math.floor(s/3600)) + ':' + pad(Math.floor((s%3600)/60)) + ':' + pad(s%60);
+}
+
+function msHM(ms) {
+    const m = Math.max(0, Math.floor(ms / 60000));
+    return Math.floor(m/60) + 'h ' + pad(m%60) + 'm';
+}
+
+function msHDec(ms) { return Math.round(ms / 3600000 * 100) / 100; }
+
+function fmtDate(d) { return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}); }
+
+function fmtShort(d) { return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+
+function rangeStr(ws, days) {
+    const we = new Date(ws); we.setDate(we.getDate() + days);
+    return fmtShort(ws) + ' – ' + we.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+}
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function set(id, txt) { const e = document.getElementById(id); if (e) e.textContent = txt; }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+restoreActive();
+syncButtons();
+refreshAll();
+tick();
+
+setInterval(() => {
+    tick();
+    if (T.status !== 'idle') { updateStats(); }
+}, 1000);
+
+setInterval(() => { updateChart(); renderLog(); }, 30000);
+</script>
+</body>
+</html>
