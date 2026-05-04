@@ -704,6 +704,8 @@ function drawChart(labels, values, goal) {
 }
 
 // ─── Session Log ──────────────────────────────────────────────────────────────
+const inputStyle = 'background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:3px 6px;font-size:13px;';
+
 function renderLog() {
     const d = db.load();
     const el = document.getElementById('session-log');
@@ -712,13 +714,16 @@ function renderLog() {
         return;
     }
     const rows = [...d.sessions].reverse().slice(0, 100).map(s => `
-        <tr>
+        <tr data-id="${s.id}">
             <td>${new Date(s.startTime).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td>
             <td>${fmtTime(s.startTime)}</td>
             <td>${fmtTime(s.endTime)}</td>
             <td><span class="badge badge-blue">${msHM(s.workedMs)}</span></td>
             <td>${s.breakMs > 60000 ? '<span class="badge badge-yellow">'+msHM(s.breakMs)+'</span>' : '<span style="color:var(--muted)">—</span>'}</td>
-            <td><button class="del-btn" onclick="delSession('${s.id}')" title="Delete">✕</button></td>
+            <td style="white-space:nowrap;">
+                <button class="del-btn" onclick="editSession('${s.id}')" title="Edit">✎</button>
+                <button class="del-btn" onclick="delSession('${s.id}')" title="Delete">✕</button>
+            </td>
         </tr>`).join('');
     el.innerHTML = `
         <table class="session-table">
@@ -728,6 +733,55 @@ function renderLog() {
             </tr></thead>
             <tbody>${rows}</tbody>
         </table>`;
+}
+
+function editSession(id) {
+    const d = db.load();
+    const s = d.sessions.find(sess => sess.id === id);
+    if (!s) return;
+    const startDate = new Date(s.startTime);
+    const endDate   = new Date(s.endTime);
+    const startStr  = pad(startDate.getHours()) + ':' + pad(startDate.getMinutes());
+    const endStr    = pad(endDate.getHours())   + ':' + pad(endDate.getMinutes());
+    const breakMin  = Math.round(s.breakMs / 60000);
+    const row = document.querySelector(`tr[data-id="${id}"]`);
+    if (!row) return;
+    row.innerHTML = `
+        <td>${new Date(s.startTime).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td>
+        <td><input type="time" id="es-${id}" value="${startStr}" style="${inputStyle}"></td>
+        <td><input type="time" id="ee-${id}" value="${endStr}"   style="${inputStyle}"></td>
+        <td colspan="2"><input type="number" id="eb-${id}" value="${breakMin}" min="0" style="${inputStyle}width:56px;"> <span style="color:var(--muted);font-size:11px;">min break</span></td>
+        <td style="white-space:nowrap;">
+            <button class="btn btn-start" style="padding:3px 10px;font-size:12px;" onclick="saveSession('${id}',${s.startTime})">Save</button>
+            <button class="btn btn-ghost"  style="padding:3px 10px;font-size:12px;" onclick="renderLog()">Cancel</button>
+        </td>`;
+}
+
+function saveSession(id, originalStartTs) {
+    const startInput = document.getElementById(`es-${id}`);
+    const endInput   = document.getElementById(`ee-${id}`);
+    const breakInput = document.getElementById(`eb-${id}`);
+    if (!startInput || !endInput) return;
+
+    const [sh, sm] = startInput.value.split(':').map(Number);
+    const [eh, em] = endInput.value.split(':').map(Number);
+    const breakMs  = Math.max(0, (parseInt(breakInput.value) || 0)) * 60000;
+
+    const base = new Date(originalStartTs);
+    base.setHours(0, 0, 0, 0);
+
+    const newStart = new Date(base); newStart.setHours(sh, sm, 0, 0);
+    const newEnd   = new Date(base); newEnd.setHours(eh, em, 0, 0);
+    if (newEnd <= newStart) newEnd.setDate(newEnd.getDate() + 1); // handle past midnight
+
+    const workedMs = Math.max(0, (newEnd.getTime() - newStart.getTime()) - breakMs);
+
+    const d = db.load();
+    const idx = d.sessions.findIndex(s => s.id === id);
+    if (idx === -1) return;
+    d.sessions[idx] = { ...d.sessions[idx], startTime: newStart.getTime(), endTime: newEnd.getTime(), workedMs, breakMs };
+    db.save(d);
+    refreshAll();
 }
 
 function delSession(id) {
