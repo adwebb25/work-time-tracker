@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>BrandGood — Advertising That Gives Back</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #04080f;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+
+        /* Stats bar */
+        .stats-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 80px;
+            padding: 24px 40px 50px;
+            background: linear-gradient(to bottom, rgba(4,8,15,0.98) 50%, transparent);
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .stat { text-align: center; }
+
+        .stat-value {
+            font-size: 30px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -1.5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat-value.green { color: #34d399; }
+
+        .stat-label {
+            font-size: 10px;
+            color: rgba(255,255,255,0.35);
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            margin-top: 3px;
+        }
+
+        /* Footer */
+        .footer {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .footer-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.18);
+            letter-spacing: 5px;
+            text-transform: uppercase;
+        }
+
+        .footer-sub {
+            font-size: 10px;
+            color: rgba(255,255,255,0.1);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+
+        .drop-hint {
+            font-size: 10px;
+            color: rgba(255,255,255,0.1);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+
+        /* Floating logos */
+        .logo-item {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            opacity: 0;
+            scale: 0.1;
+            transition: opacity 1.3s ease, scale 1.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .logo-item.is-floating {
+            opacity: 1;
+            scale: 1;
+        }
+
+        .logo-item.is-exiting {
+            opacity: 0;
+            scale: 0.1;
+            transition: opacity 0.9s ease, scale 0.9s ease-in;
+        }
+
+        .logo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .logo-text {
+            font-weight: 800;
+            color: rgba(255,255,255,0.85);
+            white-space: nowrap;
+            pointer-events: none;
+            text-shadow: 0 0 20px rgba(255,255,255,0.4);
+        }
+
+        /* Click modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(4,8,15,0.7);
+            backdrop-filter: blur(12px);
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-backdrop.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-card {
+            background: rgba(12,20,36,0.98);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 48px 56px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+            transform: scale(0.88);
+            transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+
+        .modal-backdrop.visible .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-logo-wrap {
+            width: 180px;
+            height: 90px;
+            margin: 0 auto 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-logo-wrap img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 20px rgba(0,0,0,0.5));
+        }
+
+        .modal-logo-wrap .modal-text-logo {
+            font-size: 28px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .modal-brand {
+            font-size: 13px;
+            color: rgba(255,255,255,0.4);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+        }
+
+        .modal-amount {
+            font-size: 48px;
+            font-weight: 800;
+            color: #34d399;
+            letter-spacing: -2px;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .modal-amount-label {
+            font-size: 13px;
+            color: rgba(255,255,255,0.35);
+            letter-spacing: 1px;
+            margin-bottom: 28px;
+        }
+
+        .modal-divider {
+            height: 1px;
+            background: rgba(255,255,255,0.08);
+            margin: 0 0 20px;
+        }
+
+        .modal-charity-label {
+            font-size: 10px;
+            color: rgba(255,255,255,0.3);
+            text-transform: uppercase;
+            letter-spacing: 2.5px;
+            margin-bottom: 6px;
+        }
+
+        .modal-charity {
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.75);
+            margin-bottom: 28px;
+        }
+
+        .modal-close {
+            font-size: 11px;
+            color: rgba(255,255,255,0.2);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover { color: rgba(255,255,255,0.5); }
+
+        /* Particle canvas */
+        #particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Drop overlay */
+        .drop-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(56,189,248,0.05);
+            border: 2px dashed rgba(56,189,248,0.35);
+            z-index: 600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            color: #38bdf8;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .drop-overlay.active { display: flex; }
+
+        /* Brand onboarding modal */
+        #brand-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(4,8,15,0.85);
+            backdrop-filter: blur(16px);
+            z-index: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s;
+        }
+
+        #brand-modal.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .bm-card {
+            background: rgba(12,20,36,0.99);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 24px;
+            padding: 40px 44px;
+            width: 420px;
+            max-width: 94vw;
+            box-shadow: 0 40px 100px rgba(0,0,0,0.8);
+            transform: scale(0.92);
+            transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+
+        #brand-modal.visible .bm-card { transform: scale(1); }
+
+        .bm-preview {
+            width: 100%;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 28px;
+        }
+
+        .bm-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .bm-heading {
+            font-size: 20px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .bm-sub {
+            font-size: 12px;
+            color: rgba(255,255,255,0.35);
+            margin-bottom: 28px;
+            line-height: 1.5;
+        }
+
+        .bm-field { margin-bottom: 16px; }
+
+        .bm-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.35);
+            margin-bottom: 6px;
+        }
+
+        .bm-input, .bm-select {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        .bm-input:focus, .bm-select:focus {
+            border-color: rgba(52,211,153,0.6);
+        }
+
+        .bm-amount-wrap {
+            position: relative;
+        }
+
+        .bm-amount-wrap .bm-pound {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #34d399;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .bm-amount-wrap .bm-input {
+            padding-left: 28px;
+        }
+
+        .bm-select option { background: #0c1424; }
+
+        .bm-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 24px;
+        }
+
+        .bm-launch {
+            flex: 1;
+            background: #34d399;
+            color: #0a2018;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .bm-launch:hover { opacity: 0.88; }
+
+        .bm-cancel {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.08);
+            color: rgba(255,255,255,0.5);
+            border-radius: 10px;
+            padding: 14px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .bm-cancel:hover { background: rgba(255,255,255,0.1); }
+
+        /* Charity picker */
+        #charity-picker {
+            position: fixed;
+            inset: 0;
+            background: rgba(4,8,15,0.97);
+            backdrop-filter: blur(20px);
+            z-index: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 24px;
+        }
+
+        #charity-picker.hidden { display: none; }
+
+        .cp-title {
+            font-size: 13px;
+            color: rgba(255,255,255,0.35);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 12px;
+        }
+
+        .cp-heading {
+            font-size: 32px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -1px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .cp-sub {
+            font-size: 14px;
+            color: rgba(255,255,255,0.4);
+            margin-bottom: 40px;
+            text-align: center;
+            max-width: 400px;
+            line-height: 1.5;
+        }
+
+        .cp-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            max-width: 680px;
+            width: 100%;
+            margin-bottom: 28px;
+        }
+
+        .cp-card {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 20px 16px;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.2s, border-color 0.2s, transform 0.15s;
+        }
+
+        .cp-card:hover {
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(255,255,255,0.2);
+            transform: translateY(-2px);
+        }
+
+        .cp-card.selected {
+            background: rgba(52,211,153,0.12);
+            border-color: #34d399;
+        }
+
+        .cp-icon  { font-size: 28px; margin-bottom: 8px; }
+        .cp-name  { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+        .cp-desc  { font-size: 11px; color: rgba(255,255,255,0.4); line-height: 1.4; }
+
+        .cp-confirm {
+            background: #34d399;
+            color: #0a2018;
+            border: none;
+            border-radius: 10px;
+            padding: 14px 36px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            opacity: 0.4;
+            pointer-events: none;
+        }
+
+        .cp-confirm.active { opacity: 1; pointer-events: all; }
+
+        /* Chosen charity label under contribution */
+        #my-charity-name {
+            font-size: 12px;
+            color: rgba(52,211,153,0.6);
+            letter-spacing: 1.5px;
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+
+        #change-charity-btn {
+            font-size: 10px;
+            color: rgba(255,255,255,0.15);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            margin-top: 12px;
+            border: none;
+            background: none;
+            transition: color 0.2s;
+            pointer-events: all;
+            display: block;
+        }
+
+        #change-charity-btn:hover { color: rgba(255,255,255,0.4); }
+
+        /* Hero charity counter */
+        #my-contribution {
+            position: fixed;
+            bottom: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        #my-contribution-label {
+            font-size: 10px;
+            color: rgba(255,255,255,0.28);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 6px;
+        }
+
+        #my-contribution-amount {
+            font-size: 72px;
+            font-weight: 800;
+            color: #34d399;
+            letter-spacing: -4px;
+            line-height: 1;
+            text-shadow: 0 0 60px rgba(52,211,153,0.4), 0 0 120px rgba(52,211,153,0.15);
+            animation: breathe 5s ease-in-out infinite;
+        }
+
+        #my-charity-name {
+            font-size: 13px;
+            color: rgba(52,211,153,0.55);
+            letter-spacing: 2px;
+            margin-top: 8px;
+            text-transform: uppercase;
+        }
+
+        @keyframes breathe {
+            0%, 100% { text-shadow: 0 0 60px rgba(52,211,153,0.4), 0 0 120px rgba(52,211,153,0.15); }
+            50%       { text-shadow: 0 0 80px rgba(52,211,153,0.7), 0 0 160px rgba(52,211,153,0.3); }
+        }
+
+        @keyframes milestone-pop {
+            0%   { opacity: 0; transform: translateX(-50%) scale(0.7); }
+            15%  { opacity: 1; transform: translateX(-50%) scale(1.08); }
+            30%  { transform: translateX(-50%) scale(1); }
+            70%  { opacity: 1; }
+            100% { opacity: 0; transform: translateX(-50%) scale(1); }
+        }
+
+        #milestone {
+            position: fixed;
+            top: 38%;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 200;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #milestone.hidden { display: none; }
+
+        #milestone-text {
+            font-size: 28px;
+            font-weight: 800;
+            color: #34d399;
+            text-shadow: 0 0 40px rgba(52,211,153,0.8);
+            letter-spacing: -0.5px;
+            animation: milestone-pop 3.5s ease forwards;
+        }
+
+        #milestone-text.global {
+            font-size: 32px;
+            color: #fbbf24;
+            text-shadow: 0 0 50px rgba(251,191,36,0.9);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="particles"></canvas>
+
+    <div class="stats-bar">
+        <div class="stat">
+            <div class="stat-value green" id="stat-raised">£0</div>
+            <div class="stat-label">Total Raised for Charity</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="stat-brands">0</div>
+            <div class="stat-label">Brand Sponsors</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="stat-users">2,841</div>
+            <div class="stat-label">Screensavers Active</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="stat-display">0h 00m</div>
+            <div class="stat-label">Total Display Time</div>
+        </div>
+    </div>
+
+    <!-- Hero charity counter -->
+    <div id="my-contribution">
+        <div id="my-contribution-label">your screen time has raised</div>
+        <div id="my-contribution-amount">£0.00</div>
+        <div id="my-charity-name"></div>
+        <button id="change-charity-btn" onclick="showCharityPicker()">Change charity</button>
+    </div>
+
+    <!-- Milestone celebration -->
+    <div id="milestone" class="hidden">
+        <div id="milestone-text"></div>
+    </div>
+
+    <!-- Charity picker -->
+    <div id="charity-picker">
+        <div class="cp-title">Welcome to BrandGood</div>
+        <div class="cp-heading">Choose your charity</div>
+        <div class="cp-sub">Every hour your screensaver runs, brands donate to your chosen cause. Pick the one closest to your heart.</div>
+        <div class="cp-grid" id="cp-grid"></div>
+        <button class="cp-confirm" id="cp-confirm" onclick="confirmCharity()">Start raising money →</button>
+    </div>
+
+    <div id="canvas"></div>
+
+    <!-- Click modal -->
+    <div class="modal-backdrop" id="modal" onclick="closeModal(event)">
+        <div class="modal-card">
+            <div class="modal-logo-wrap" id="modal-logo"></div>
+            <div class="modal-brand"        id="modal-brand"></div>
+            <div class="modal-amount"       id="modal-amount"></div>
+            <div class="modal-amount-label">donated to charity</div>
+            <div class="modal-divider"></div>
+            <div class="modal-charity-label">Supporting</div>
+            <div class="modal-charity"      id="modal-charity"></div>
+            <div class="modal-close">Tap anywhere to close</div>
+        </div>
+    </div>
+
+    <div class="drop-overlay" id="drop-overlay">Drop logo image here</div>
+
+    <!-- Brand onboarding modal -->
+    <div id="brand-modal">
+        <div class="bm-card">
+            <div class="bm-preview"><img id="bm-preview-img" src="" alt=""></div>
+            <div class="bm-heading">Add your brand</div>
+            <div class="bm-sub">Your logo will appear on all active screensavers. Fill in your details below.</div>
+            <div class="bm-field">
+                <div class="bm-label">Brand Name</div>
+                <input class="bm-input" id="bm-name" type="text" placeholder="e.g. Nike">
+            </div>
+            <div class="bm-field">
+                <div class="bm-label">Donation Amount</div>
+                <div class="bm-amount-wrap">
+                    <span class="bm-pound">£</span>
+                    <input class="bm-input" id="bm-amount" type="number" min="0" placeholder="500">
+                </div>
+            </div>
+            <div class="bm-field">
+                <div class="bm-label">Charity to Support</div>
+                <select class="bm-select" id="bm-charity"></select>
+            </div>
+            <div class="bm-actions">
+                <button class="bm-launch" onclick="confirmBrand()">Launch on screensaver →</button>
+                <button class="bm-cancel" onclick="closeBrandModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-title">BrandGood</div>
+        <div class="footer-sub">Advertising that gives back</div>
+        <div class="drop-hint">Drop a logo image to preview your brand</div>
+    </div>
+
+<script>
+// ─── Embedded logo images ─────────────────────────────────────────────────────
+const LOGO_IMAGES = {
+    b1: 'data:image/jpeg;base64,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',
+};
+
+// ─── Brand data ───────────────────────────────────────────────────────────────
+const BRANDS = [
+    { id:'b1', name:'Nike',       domain:'nike.com',       amount:6500, glow:'rgba(220,220,220,0.5)', size:'md', charity:'Sports for Kids UK', needsInvert:true },
+    { id:'b2', name:'Spotify',    domain:'spotify.com',    amount:3200, glow:'rgba(29,185,84,0.5)',   size:'md', charity:'Music in Schools' },
+    { id:'b3', name:'Apple',      domain:'apple.com',      amount:9000, glow:'rgba(180,180,180,0.4)', size:'lg', charity:'Digital Literacy Fund' },
+    { id:'b4', name:'Patagonia',  domain:'patagonia.com',  amount:2100, glow:'rgba(93,138,110,0.5)',  size:'sm', charity:'Climate Action Now' },
+    { id:'b5', name:'LEGO',       domain:'lego.com',       amount:1800, glow:'rgba(227,0,11,0.5)',    size:'md', charity:'Children in Need' },
+    { id:'b6', name:'Airbnb',     domain:'airbnb.com',     amount:4400, glow:'rgba(255,90,95,0.5)',   size:'md', charity:'Shelter Homeless UK' },
+    { id:'b7', name:'Duolingo',   domain:'duolingo.com',   amount:950,  glow:'rgba(88,204,2,0.5)',    size:'sm', charity:'Literacy Worldwide' },
+    { id:'b8', name:'Monzo',      domain:'monzo.com',      amount:750,  glow:'rgba(255,74,110,0.5)',  size:'sm', charity:'Financial Education Trust' },
+];
+
+// width x height in px for physics
+const SIZE_MAP = { sm:[110,55], md:[150,70], lg:[190,85] };
+
+let logos   = [];
+let focused = null; // currently clicked logo
+
+// ─── Init logos ───────────────────────────────────────────────────────────────
+function initLogos() {
+    logos = BRANDS.map(b => {
+        const [w, h] = SIZE_MAP[b.size];
+        const speed  = 0.2 + Math.random() * 0.3;
+        const angle  = Math.random() * Math.PI * 2;
+        return {
+            ...b, w, h,
+            x: 80  + Math.random() * (window.innerWidth  - w - 160),
+            y: 100 + Math.random() * (window.innerHeight - h - 160),
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            rotation:   Math.random() * 360,
+            rotSpeed:  (Math.random() * 0.1 + 0.03) * (Math.random() < 0.5 ? 1 : -1),
+            pulsePhase: Math.random() * Math.PI * 2,
+            pulseSpeed: 0.005 + Math.random() * 0.005,
+            logoUrl: b.domain ? `https://logo.clearbit.com/${b.domain}` : null,
+            img: LOGO_IMAGES[b.id] || null,
+            needsInvert: b.needsInvert || false,
+            el:  null,
+            state: 'sleeping', // sleeping | entering | floating | exiting
+        };
+    });
+}
+
+// ─── Build DOM ────────────────────────────────────────────────────────────────
+function createDOM() {
+    const canvas = document.getElementById('canvas');
+    canvas.innerHTML = '';
+
+    logos.forEach(logo => {
+        const el = document.createElement('div');
+        el.className = 'logo-item';
+        el.style.width  = logo.w + 'px';
+        el.style.height = logo.h + 'px';
+        el.style.left   = '-999px';
+        el.style.top    = '-999px';
+
+        const src = logo.img || logo.logoUrl;
+        if (src) {
+            const img = document.createElement('img');
+            img.className = 'logo-img';
+            img.src = src;
+            // Only apply invert+screen for embedded JPEGs that have white backgrounds
+            if (logo.needsInvert) {
+                img.style.filter = 'invert(1)';
+                img.style.mixBlendMode = 'screen';
+            }
+            img.onerror = () => {
+                img.remove();
+                const txt = document.createElement('div');
+                txt.className  = 'logo-text';
+                txt.textContent = logo.name;
+                txt.style.fontSize = logo.size === 'lg' ? '20px' : logo.size === 'md' ? '17px' : '14px';
+                el.appendChild(txt);
+            };
+            el.appendChild(img);
+        } else {
+            const txt = document.createElement('div');
+            txt.className  = 'logo-text';
+            txt.textContent = logo.name;
+            txt.style.fontSize = logo.size === 'lg' ? '20px' : logo.size === 'md' ? '17px' : '14px';
+            el.appendChild(txt);
+        }
+
+        el.addEventListener('click', () => openModal(logo));
+        canvas.appendChild(el);
+        logo.el = el;
+    });
+}
+
+// ─── Animation loop ───────────────────────────────────────────────────────────
+function animate() {
+    const W = window.innerWidth, H = window.innerHeight;
+
+    logos.forEach(logo => {
+        if (!logo.el || logo.state === 'sleeping' || logo.state === 'exiting' || focused === logo) return;
+
+        logo.x += logo.vx;
+        logo.y += logo.vy;
+
+        if (logo.x <= 0)          { logo.x = 0;          logo.vx =  Math.abs(logo.vx); }
+        if (logo.x + logo.w >= W) { logo.x = W - logo.w; logo.vx = -Math.abs(logo.vx); }
+        if (logo.y <= 70)         { logo.y = 70;          logo.vy =  Math.abs(logo.vy); }
+        if (logo.y + logo.h >= H) { logo.y = H - logo.h; logo.vy = -Math.abs(logo.vy); }
+
+        logo.rotation   += logo.rotSpeed;
+        logo.pulsePhase += logo.pulseSpeed;
+
+        const pulse  = 1 + Math.sin(logo.pulsePhase) * 0.06;
+        const wobble = logo.rotation + Math.sin(logo.pulsePhase * 0.7) * 3;
+
+        logo.el.style.left      = logo.x + 'px';
+        logo.el.style.top       = logo.y + 'px';
+        logo.el.style.transform = `rotate(${wobble}deg) scale(${pulse})`;
+
+        const glowAlpha = (0.2 + Math.abs(Math.sin(logo.pulsePhase)) * 0.5).toFixed(2);
+        const glowPx    = Math.round(10 + Math.abs(Math.sin(logo.pulsePhase)) * 22);
+        const glowColor = logo.glow.replace(/[\d.]+\)$/, glowAlpha + ')');
+        logo.el.style.filter = `drop-shadow(0 0 ${glowPx}px ${glowColor})`;
+    });
+
+    requestAnimationFrame(animate);
+}
+
+// ─── Logo scheduler (weighted, max simultaneous) ──────────────────────────────
+const MAX_VISIBLE = 3;
+
+function getWeight(logo) {
+    if (logo.amount >= 5000) return 5;
+    if (logo.amount >= 2000) return 3;
+    return 1;
+}
+
+function getFloatDuration(logo) {
+    if (logo.amount >= 5000) return (22 + Math.random() * 13) * 1000;
+    if (logo.amount >= 2000) return (14 + Math.random() * 10) * 1000;
+    return  (8  + Math.random() *  7) * 1000;
+}
+
+// Max time a logo can go without appearing (guaranteed rotation)
+function getMaxGapMs(logo) {
+    if (logo.amount >= 5000) return  2 * 60 * 1000; // 2 min
+    if (logo.amount >= 2000) return  4 * 60 * 1000; // 4 min
+    return                           6 * 60 * 1000; // 6 min
+}
+
+function pickNextLogo() {
+    const sleeping = logos.filter(l => l.state === 'sleeping');
+    if (!sleeping.length) return null;
+
+    const now = Date.now();
+
+    // Priority: logos overdue their guaranteed window (sorted by longest wait first)
+    const overdue = sleeping
+        .filter(l => !l.lastShownAt || (now - l.lastShownAt) > getMaxGapMs(l))
+        .sort((a, b) => (a.lastShownAt || 0) - (b.lastShownAt || 0));
+
+    if (overdue.length) return overdue[0];
+
+    // Otherwise weighted random
+    const total = sleeping.reduce((s, l) => s + getWeight(l), 0);
+    let r = Math.random() * total;
+    for (const l of sleeping) { r -= getWeight(l); if (r <= 0) return l; }
+    return sleeping[sleeping.length - 1];
+}
+
+function showLogo(logo) {
+    logo.x  = 80  + Math.random() * (window.innerWidth  - logo.w - 160);
+    logo.y  = 100 + Math.random() * (window.innerHeight - logo.h - 160);
+    const speed = 0.18 + Math.random() * 0.22;
+    const angle = Math.random() * Math.PI * 2;
+    logo.vx = Math.cos(angle) * speed;
+    logo.vy = Math.sin(angle) * speed;
+    logo.rotation   = Math.random() * 360;
+    logo.rotSpeed   = (Math.random() * 0.08 + 0.02) * (Math.random() < 0.5 ? 1 : -1);
+    logo.pulsePhase = Math.random() * Math.PI * 2;
+
+    if (logo.el) {
+        logo.el.style.left = logo.x + 'px';
+        logo.el.style.top  = logo.y + 'px';
+        logo.el.classList.remove('is-exiting');
+        logo.el.offsetHeight; // force reflow so transition fires
+        logo.el.classList.add('is-floating');
+    }
+
+    logo.state = 'entering';
+    logo.lastShownAt = Date.now();
+    setTimeout(() => { if (logo.state === 'entering') logo.state = 'floating'; }, 1300);
+
+    const dur = getFloatDuration(logo);
+    setTimeout(() => hideLogo(logo), dur);
+}
+
+function hideLogo(logo) {
+    if (logo.state === 'sleeping') return;
+    logo.state = 'exiting';
+    if (logo.el) {
+        logo.el.classList.remove('is-floating');
+        logo.el.classList.add('is-exiting');
+    }
+    setTimeout(() => {
+        logo.state = 'sleeping';
+        if (logo.el) { logo.el.classList.remove('is-exiting'); logo.el.style.left = '-999px'; }
+    }, 950);
+}
+
+function schedulerTick() {
+    const active = logos.filter(l => l.state !== 'sleeping').length;
+    if (active < MAX_VISIBLE) {
+        const next = pickNextLogo();
+        if (next) showLogo(next);
+    }
+}
+
+// Kick off first logos with a short stagger, then run scheduler
+setTimeout(() => { const l = pickNextLogo(); if (l) showLogo(l); }, 600);
+setTimeout(() => { const l = pickNextLogo(); if (l) showLogo(l); }, 1800);
+setInterval(schedulerTick, 1200);
+
+// ─── Modal ────────────────────────────────────────────────────────────────────
+function openModal(logo) {
+    focused = logo;
+    const modal = document.getElementById('modal');
+
+    // Logo in modal
+    const wrap = document.getElementById('modal-logo');
+    wrap.innerHTML = '';
+    const src = logo.img || logo.logoUrl;
+    if (src) {
+        const img = document.createElement('img');
+        img.src = src;
+        if (logo.needsInvert) { img.style.filter = 'invert(1)'; img.style.mixBlendMode = 'screen'; }
+        img.onerror = () => { img.remove(); wrap.innerHTML = `<div class="modal-text-logo">${logo.name}</div>`; };
+        wrap.appendChild(img);
+    } else {
+        wrap.innerHTML = `<div class="modal-text-logo">${logo.name}</div>`;
+    }
+
+    document.getElementById('modal-brand').textContent   = logo.name;
+    document.getElementById('modal-amount').textContent  = logo.amount > 0 ? '£' + logo.amount.toLocaleString() : 'Preview';
+    document.getElementById('modal-charity').textContent = logo.charity || '—';
+
+    modal.classList.add('visible');
+}
+
+function closeModal(e) {
+    if (e.target.closest('.modal-card') && !e.target.closest('.modal-close')) return;
+    document.getElementById('modal').classList.remove('visible');
+    focused = null;
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+const GLOBAL_MILESTONES     = [1000, 5000, 10000, 25000, 50000, 100000];
+const GLOBAL_MILESTONE_KEY  = 'bg_last_global_milestone';
+let lastGlobalMilestone     = parseInt(localStorage.getItem(GLOBAL_MILESTONE_KEY) || '0');
+
+function checkGlobalMilestone(total) {
+    const hit = GLOBAL_MILESTONES.filter(m => m > lastGlobalMilestone && total >= m);
+    if (!hit.length) return;
+    const m = hit[hit.length - 1];
+    lastGlobalMilestone = m;
+    localStorage.setItem(GLOBAL_MILESTONE_KEY, m);
+    showMilestone('🌍 BrandGood has now raised £' + m.toLocaleString() + ' for charity!', 'global');
+}
+
+function updateStats() {
+    const total = logos.reduce((a, b) => a + b.amount, 0);
+    document.getElementById('stat-raised').textContent = '£' + total.toLocaleString();
+    document.getElementById('stat-brands').textContent = logos.filter(l => l.amount > 0).length;
+    checkGlobalMilestone(total);
+}
+
+// ─── Particles ────────────────────────────────────────────────────────────────
+function initParticles() {
+    const canvas = document.getElementById('particles');
+    const ctx    = canvas.getContext('2d');
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const pts = Array.from({length: 60}, () => ({
+        x:  Math.random() * canvas.width,
+        y:  Math.random() * canvas.height,
+        r:  Math.random() * 1.1 + 0.3,
+        vx: (Math.random() - 0.5) * 0.1,
+        vy: (Math.random() - 0.5) * 0.1,
+        a:  Math.random() * 0.35 + 0.08,
+    }));
+
+    (function drawParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pts.forEach(p => {
+            p.x += p.vx; p.y += p.vy;
+            if (p.x < 0) p.x = canvas.width;
+            if (p.x > canvas.width)  p.x = 0;
+            if (p.y < 0) p.y = canvas.height;
+            if (p.y > canvas.height) p.y = 0;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(100,150,255,${p.a})`;
+            ctx.fill();
+        });
+        requestAnimationFrame(drawParticles);
+    })();
+}
+
+// ─── Drag & Drop ──────────────────────────────────────────────────────────────
+const dropOverlay = document.getElementById('drop-overlay');
+document.addEventListener('dragover',  e => { e.preventDefault(); dropOverlay.classList.add('active'); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) dropOverlay.classList.remove('active'); });
+document.addEventListener('drop', e => {
+    e.preventDefault();
+    dropOverlay.classList.remove('active');
+    const file = e.dataTransfer.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = ev => showBrandModal(ev.target.result, file.name.replace(/\.[^.]+$/, ''));
+    reader.readAsDataURL(file);
+});
+
+// ─── Brand modal ─────────────────────────────────────────────────────────────
+const CUSTOM_BRANDS_KEY = 'bg_custom_brands';
+const GLOW_COLORS = [
+    'rgba(56,189,248,0.5)', 'rgba(168,85,247,0.5)',
+    'rgba(251,191,36,0.5)', 'rgba(20,184,166,0.5)',
+    'rgba(249,115,22,0.5)', 'rgba(236,72,153,0.5)',
+];
+let pendingImgUrl = null;
+
+function showBrandModal(dataUrl, filename) {
+    pendingImgUrl = dataUrl;
+    document.getElementById('bm-preview-img').src = dataUrl;
+    document.getElementById('bm-name').value = filename || '';
+
+    // Populate charity dropdown
+    const sel = document.getElementById('bm-charity');
+    sel.innerHTML = CHARITIES.map(c =>
+        `<option value="${c.id}">${c.icon} ${c.name}</option>`
+    ).join('');
+
+    document.getElementById('brand-modal').classList.add('visible');
+    setTimeout(() => document.getElementById('bm-name').focus(), 300);
+}
+
+function closeBrandModal() {
+    document.getElementById('brand-modal').classList.remove('visible');
+    pendingImgUrl = null;
+}
+
+function confirmBrand() {
+    const name     = document.getElementById('bm-name').value.trim() || 'Your Brand';
+    const amount   = parseInt(document.getElementById('bm-amount').value) || 0;
+    const charityId = document.getElementById('bm-charity').value;
+    const charity  = CHARITIES.find(c => c.id === charityId);
+    const glow     = GLOW_COLORS[Math.floor(Math.random() * GLOW_COLORS.length)];
+
+    const brand = {
+        id: 'u' + Date.now(), name, amount, glow,
+        charityName: charity ? charity.name : '—',
+        img: pendingImgUrl, needsInvert: false,
+        size: 'md', w: 150, h: 70,
+    };
+
+    saveCustomBrand(brand);
+    addLogoToScreen(brand);
+    updateStats();
+    closeBrandModal();
+}
+
+function saveCustomBrand(brand) {
+    const saved = loadCustomBrands();
+    saved.push(brand);
+    localStorage.setItem(CUSTOM_BRANDS_KEY, JSON.stringify(saved));
+}
+
+function loadCustomBrands() {
+    try { return JSON.parse(localStorage.getItem(CUSTOM_BRANDS_KEY)) || []; }
+    catch { return []; }
+}
+
+function addLogoToScreen(brand) {
+    const logo = {
+        ...brand,
+        domain: null, logoUrl: null,
+        x: 0, y: 0, vx: 0, vy: 0,
+        rotation: 0, rotSpeed: 0.06,
+        pulsePhase: Math.random() * Math.PI * 2,
+        pulseSpeed: 0.008,
+        charity: brand.charityName,
+        el: null, state: 'sleeping',
+    };
+    logos.push(logo);
+    createDOM();
+    updateStats();
+    // Show it immediately
+    setTimeout(() => showLogo(logo), 200);
+}
+
+// ─── Resize ───────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+    const pc = document.getElementById('particles');
+    pc.width = window.innerWidth; pc.height = window.innerHeight;
+    logos.forEach(l => {
+        l.x = Math.min(l.x, window.innerWidth  - l.w);
+        l.y = Math.min(l.y, window.innerHeight - l.h);
+    });
+});
+
+
+// ─── Display time & personal contribution tracking ────────────────────────────
+const DISPLAY_KEY = 'bg_display_ms';
+
+// ─── Charity picker ───────────────────────────────────────────────────────────
+const CHARITIES = [
+    { id:'c1', name:'Sports for Kids',      icon:'⚽', desc:'Free sports programmes for disadvantaged children across the UK' },
+    { id:'c2', name:'Music in Schools',     icon:'🎵', desc:'Bringing live music and instruments to underfunded state schools' },
+    { id:'c3', name:'Climate Action Now',   icon:'🌱', desc:'Funding reforestation and clean energy projects worldwide' },
+    { id:'c4', name:'Children in Need',     icon:'🌟', desc:'Supporting children facing illness, disability and disadvantage' },
+    { id:'c5', name:'Shelter Homeless UK',  icon:'🏠', desc:'Fighting to end homelessness and bad housing in Great Britain' },
+    { id:'c6', name:'Digital Literacy Fund',icon:'💻', desc:'Getting technology and skills into the hands of those who need it' },
+];
+
+const CHARITY_KEY = 'bg_chosen_charity';
+let chosenCharity = null;
+let pickerSelected = null;
+
+function initCharityPicker() {
+    const saved = localStorage.getItem(CHARITY_KEY);
+    if (saved) {
+        chosenCharity = CHARITIES.find(c => c.id === saved) || null;
+        document.getElementById('charity-picker').classList.add('hidden');
+        updateCharityLabel();
+    } else {
+        buildPickerGrid();
+    }
+}
+
+function buildPickerGrid() {
+    const grid = document.getElementById('cp-grid');
+    grid.innerHTML = CHARITIES.map(c => `
+        <div class="cp-card" data-id="${c.id}" onclick="selectCharity('${c.id}')">
+            <div class="cp-icon">${c.icon}</div>
+            <div class="cp-name">${c.name}</div>
+            <div class="cp-desc">${c.desc}</div>
+        </div>`).join('');
+}
+
+function selectCharity(id) {
+    pickerSelected = CHARITIES.find(c => c.id === id);
+    document.querySelectorAll('.cp-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.id === id);
+    });
+    document.getElementById('cp-confirm').classList.add('active');
+}
+
+function confirmCharity() {
+    if (!pickerSelected) return;
+    chosenCharity = pickerSelected;
+    localStorage.setItem(CHARITY_KEY, chosenCharity.id);
+    document.getElementById('charity-picker').classList.add('hidden');
+    updateCharityLabel();
+}
+
+function showCharityPicker() {
+    pickerSelected = null;
+    buildPickerGrid();
+    document.getElementById('cp-confirm').classList.remove('active');
+    document.getElementById('charity-picker').classList.remove('hidden');
+}
+
+function updateCharityLabel() {
+    const nameEl = document.getElementById('my-charity-name');
+    if (chosenCharity) nameEl.textContent = chosenCharity.icon + '  ' + chosenCharity.name;
+}
+
+// How much charity is raised per hour of display time (in £)
+// e.g. brands pay £10/hour total, split across ~2841 users = ~£0.0035/hr per user
+const CHARITY_RATE_PER_HOUR = 0.12;
+const MILESTONES = [0.01, 0.10, 0.50, 1, 2, 5, 10, 25, 50, 100];
+const MILESTONE_KEY = 'bg_last_milestone';
+
+function loadDisplayMs() {
+    return parseInt(localStorage.getItem(DISPLAY_KEY) || '0', 10);
+}
+
+function saveDisplayMs(ms) {
+    localStorage.setItem(DISPLAY_KEY, ms);
+}
+
+function fmtDisplayTime(ms) {
+    const totalMin = Math.floor(ms / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h === 0) return m + 'm';
+    return h + 'h ' + String(m).padStart(2, '0') + 'm';
+}
+
+function calcContribution(ms) {
+    return (ms / 3600000) * CHARITY_RATE_PER_HOUR;
+}
+
+function fmtContribution(ms) {
+    return '£' + calcContribution(ms).toFixed(2);
+}
+
+let displayMs     = loadDisplayMs();
+let displayStart  = Date.now();
+let displayPaused = document.hidden;
+let lastMilestone = parseFloat(localStorage.getItem(MILESTONE_KEY) || '0');
+
+function checkMilestone(amount) {
+    const hit = MILESTONES.filter(m => m > lastMilestone && amount >= m);
+    if (!hit.length) return;
+    const m = hit[hit.length - 1];
+    lastMilestone = m;
+    localStorage.setItem(MILESTONE_KEY, m);
+    showMilestone('🎉 You just raised £' + m.toFixed(m < 1 ? 2 : 0) + ' for ' + (chosenCharity ? chosenCharity.name : 'charity') + '!');
+}
+
+let milestoneTimer = null;
+function showMilestone(msg, type = 'personal') {
+    const el  = document.getElementById('milestone');
+    const txt = document.getElementById('milestone-text');
+    clearTimeout(milestoneTimer);
+    txt.textContent = msg;
+    txt.className   = type === 'global' ? 'global' : '';
+    txt.style.animation = 'none';
+    txt.offsetHeight;
+    txt.style.animation = 'milestone-pop 3.5s ease forwards';
+    el.classList.remove('hidden');
+    milestoneTimer = setTimeout(() => el.classList.add('hidden'), 3700);
+}
+
+function tickDisplay() {
+    if (!displayPaused) {
+        const now = Date.now();
+        displayMs += now - displayStart;
+        displayStart = now;
+        saveDisplayMs(displayMs);
+    }
+    document.getElementById('stat-display').textContent         = fmtDisplayTime(displayMs);
+    document.getElementById('my-contribution-amount').textContent = fmtContribution(displayMs);
+    checkMilestone(calcContribution(displayMs));
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        displayPaused = true;
+    } else {
+        displayPaused = false;
+        displayStart  = Date.now();
+    }
+});
+
+setInterval(tickDisplay, 1000);
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+initLogos();
+
+// Load any previously saved custom brands
+loadCustomBrands().forEach(brand => addLogoToScreen(brand));
+
+initParticles();
+createDOM();
+updateStats();
+animate();
+initCharityPicker();
+</script>
+</body>
+</html>
