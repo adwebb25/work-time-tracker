@@ -172,6 +172,81 @@
         /* Export */
         .export-btn { background: var(--card); border: 1px solid var(--border); color: var(--text); }
 
+        /* Idle setting */
+        .idle-setting { color: var(--muted); font-size: 12px; margin-top: 16px; }
+        .idle-setting input {
+            width: 44px; background: var(--card); border: 1px solid var(--border);
+            color: var(--text); border-radius: 4px; padding: 2px 5px;
+            font-size: 12px; text-align: center;
+        }
+
+        /* Daily goal bar */
+        .daily-goal { margin-top: 18px; text-align: left; }
+        .daily-goal-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+
+        /* Notification reminder setting */
+        .notify-setting { color: var(--muted); font-size: 12px; margin-top: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+        .notify-setting input[type="time"] {
+            background: var(--card); border: 1px solid var(--border);
+            color: var(--text); border-radius: 4px; padding: 2px 6px; font-size: 12px;
+            color-scheme: dark;
+        }
+        .notify-btn {
+            background: none; border: 1px solid var(--border); color: var(--muted);
+            border-radius: 4px; padding: 2px 8px; font-size: 11px; cursor: pointer;
+            transition: color 0.15s, border-color 0.15s;
+        }
+        .notify-btn:hover { color: var(--text); }
+        .notify-btn.granted { color: var(--green); border-color: rgba(52,211,153,0.5); }
+        .notify-btn.denied  { color: var(--red);   border-color: rgba(248,113,113,0.5); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        .modal-overlay.show { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 28px; width: 400px; max-width: 92vw;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .modal h3 { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+        .modal-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+        .modal-stat {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 14px; margin-bottom: 10px; padding-bottom: 10px;
+            border-bottom: 1px solid rgba(71,85,105,0.3);
+        }
+        .modal-stat:last-of-type { border-bottom: none; margin-bottom: 0; }
+        .modal-stat-val { font-weight: 600; color: var(--accent); }
+        .modal-notes {
+            width: 100%; margin-top: 16px; background: var(--card); border: 1px solid var(--border);
+            color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 13px;
+            resize: vertical; min-height: 60px; font-family: inherit;
+        }
+        .modal-notes:focus { outline: none; border-color: var(--accent); }
+        .modal-notes::placeholder { color: var(--muted); }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+            background: var(--surface); border: 1px solid var(--yellow);
+            color: var(--text); padding: 12px 20px 12px 20px; border-radius: 8px;
+            font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none;
+            transition: opacity 0.3s; z-index: 999;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+            display: flex; align-items: center; gap: 14px;
+        }
+        .toast.show { opacity: 1; pointer-events: auto; }
+        .toast-dismiss {
+            background: none; border: none; color: var(--muted); cursor: pointer;
+            font-size: 16px; line-height: 1; padding: 0; flex-shrink: 0;
+        }
+        .toast-dismiss:hover { color: var(--text); }
+
         @media (max-width: 900px) {
             .row-2 { grid-template-columns: 1fr; }
             .row-4 { grid-template-columns: 1fr 1fr; }
@@ -206,6 +281,38 @@
                     <button class="btn btn-start"  id="btn-start"  onclick="timerStart()">&#9654; Start</button>
                     <button class="btn btn-break"  id="btn-break"  onclick="timerBreak()"  disabled>&#9646;&#9646; Pause</button>
                     <button class="btn btn-end"    id="btn-stop"   onclick="timerStop()"   disabled>&#9632; End</button>
+                </div>
+                <div class="idle-setting">
+                    Auto-pause after <input type="number" id="idle-min" value="30" min="1" max="120" onchange="saveIdleMin(this)"> min idle
+                </div>
+                <div id="adjust-wrap" style="display:none; margin-top:14px; background:var(--card); border-radius:8px; padding:14px; text-align:left;">
+                    <div style="font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;">Adjust Session</div>
+                    <label style="font-size:12px; color:var(--muted);">How long have you actually worked?
+                        <div style="display:flex; align-items:center; gap:6px; margin-top:6px;">
+                            <input type="number" id="adj-hours" min="0" max="23" placeholder="0" style="width:58px; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:4px; padding:4px 8px; font-size:16px; text-align:center;">
+                            <span style="color:var(--muted); font-size:13px;">h</span>
+                            <input type="number" id="adj-mins" min="0" max="59" placeholder="0" style="width:58px; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:4px; padding:4px 8px; font-size:16px; text-align:center;">
+                            <span style="color:var(--muted); font-size:13px;">m</span>
+                        </div>
+                    </label>
+                    <div style="display:flex; gap:8px; margin-top:12px;">
+                        <button class="btn btn-start" style="padding:5px 14px;font-size:12px;" onclick="saveAdjust()">Save</button>
+                        <button class="btn btn-ghost" style="padding:5px 14px;font-size:12px;" onclick="hideAdjust()">Cancel</button>
+                    </div>
+                </div>
+                <button id="btn-adjust" onclick="showAdjust()" style="display:none; margin-top:12px; background:none; border:1px solid var(--border); color:var(--muted); border-radius:6px; padding:4px 14px; font-size:12px; cursor:pointer;">Adjust session</button>
+                <div class="daily-goal">
+                    <div class="daily-goal-label">
+                        <span>Today's goal (8h)</span>
+                        <span id="daily-remain">8h 00m remaining</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-fill" id="daily-bar" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="notify-setting">
+                    Remind me at <input type="time" id="notify-time" onchange="saveNotifyTime(this)">
+                    <button class="notify-btn" id="notify-btn" onclick="requestNotify()">Enable notifications</button>
                 </div>
             </div>
 
@@ -300,11 +407,44 @@
 
     </div>
 
+<!-- End of Session modal -->
+<div class="modal-overlay" id="stop-modal">
+    <div class="modal">
+        <h3>End Session</h3>
+        <div class="modal-sub" id="sm-date"></div>
+        <div class="modal-stat"><span>This session</span><span class="modal-stat-val" id="sm-worked"></span></div>
+        <div class="modal-stat"><span>Break time</span><span class="modal-stat-val" id="sm-break"></span></div>
+        <div class="modal-stat"><span>Today vs 8h goal</span><span class="modal-stat-val" id="sm-daily"></span></div>
+        <textarea class="modal-notes" id="sm-notes" placeholder="What did you work on? (optional)"></textarea>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="dismissStopModal()">Cancel</button>
+            <button class="btn btn-end" onclick="confirmStop()">&#9632; Save &amp; End</button>
+        </div>
+    </div>
+</div>
+
+<!-- Has your day finished? modal -->
+<div class="modal-overlay" id="eod-modal">
+    <div class="modal">
+        <h3>Has your day finished?</h3>
+        <div class="modal-sub" id="eod-msg"></div>
+        <div class="modal-actions">
+            <button class="btn btn-ghost" onclick="eodJustPause()">No, just pause</button>
+            <button class="btn btn-end" onclick="eodEndDay()">Yes, end my day</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
 // ─── Constants ───────────────────────────────────────────────────────────────
-const STORE_KEY  = 'wt_sessions_v2';
-const ACTIVE_KEY = 'wt_active_v2';
-const GOAL_MS    = 40 * 3600000; // 40 hours in ms
+const STORE_KEY      = 'wt_sessions_v2';
+const ACTIVE_KEY     = 'wt_active_v2';
+const IDLE_MIN_KEY   = 'wt_idle_min';
+const NOTIFY_TIME_KEY = 'wt_notify_time';
+const GOAL_MS        = 40 * 3600000;
+const DAILY_GOAL_MS  = 8  * 3600000;
 
 // ─── Persistence ─────────────────────────────────────────────────────────────
 const db = {
@@ -335,8 +475,10 @@ function timerBreak() {
     if (T.status === 'working') {
         T.status = 'break'; T.breakStart = now;
     } else if (T.status === 'break') {
-        T.totalBreakMs += now - T.breakStart;
+        const breakDuration = now - T.breakStart;
+        T.totalBreakMs += breakDuration;
         T.status = 'working'; T.breakStart = null;
+        showToast('Back! Break was ' + msHM(breakDuration));
     }
     db.saveAct(T);
     syncButtons();
@@ -344,12 +486,47 @@ function timerBreak() {
 
 function timerStop() {
     if (T.status === 'idle') return;
+    showStopModal();
+}
+
+function showStopModal() {
     const now = Date.now();
     let breakMs = T.totalBreakMs;
     if (T.status === 'break' && T.breakStart) breakMs += now - T.breakStart;
     const workedMs = Math.max(0, (now - T.sessionStart) - breakMs);
 
-    if (workedMs >= 30000) { // discard sessions under 30s
+    const data = db.load();
+    const todStr = fmtDate(new Date(T.sessionStart));
+    const prevTodayMs = data.sessions.filter(s => s.date === todStr).reduce((a, s) => a + s.workedMs, 0);
+    const totalTodayMs = prevTodayMs + workedMs;
+    const pct = Math.min(100, Math.round(totalTodayMs / DAILY_GOAL_MS * 100));
+
+    set('sm-date', new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'}));
+    set('sm-worked', msHM(workedMs));
+    set('sm-break', breakMs > 60000 ? msHM(breakMs) : '—');
+    set('sm-daily', pct + '%' + (pct >= 100 ? ' — Goal reached!' : ' of 8h'));
+    document.getElementById('sm-notes').value = '';
+    document.getElementById('stop-modal').classList.add('show');
+}
+
+function dismissStopModal() {
+    document.getElementById('stop-modal').classList.remove('show');
+}
+
+function confirmStop() {
+    const notes = document.getElementById('sm-notes').value.trim();
+    dismissStopModal();
+    _doStop(notes);
+}
+
+function _doStop(notes) {
+    if (T.status === 'idle') return;
+    const now = Date.now();
+    let breakMs = T.totalBreakMs;
+    if (T.status === 'break' && T.breakStart) breakMs += now - T.breakStart;
+    const workedMs = Math.max(0, (now - T.sessionStart) - breakMs);
+
+    if (workedMs >= 30000) {
         const d = db.load();
         d.sessions.push({
             id: T.id,
@@ -357,7 +534,8 @@ function timerStop() {
             startTime: T.sessionStart,
             endTime: now,
             workedMs,
-            breakMs
+            breakMs,
+            notes: notes || ''
         });
         db.save(d);
     }
@@ -393,6 +571,10 @@ function syncButtons() {
         td.className   = 'timer-display break';
         bb.textContent = '▶ Resume';       bb.className = 'btn btn-resume';
     }
+
+    const adjBtn = document.getElementById('btn-adjust');
+    if (adjBtn) adjBtn.style.display = T.status !== 'idle' ? 'inline-block' : 'none';
+    if (T.status === 'idle') hideAdjust();
 }
 
 // ─── Live Tick ────────────────────────────────────────────────────────────────
@@ -419,6 +601,7 @@ function tick() {
     pauseSub.textContent = todayPauseMs >= 60000 ? 'Paused today: ' + msHM(todayPauseMs) : '';
 
     updateWeekGoal();
+    updateDailyGoal();
 }
 
 // ─── Stats ────────────────────────────────────────────────────────────────────
@@ -458,7 +641,6 @@ function updateStats() {
 }
 
 function updatePeriodComparisons(d, now) {
-    // Last week vs 40h goal
     const thisWS    = weekStart(now);
     const lastWS    = new Date(thisWS); lastWS.setDate(lastWS.getDate() - 7);
     const lwSessions = d.sessions.filter(s => inRange(s.startTime, lastWS, thisWS));
@@ -472,7 +654,6 @@ function updatePeriodComparisons(d, now) {
         setDelta('s-lw-delta', 's-lw-hint', lwMs - GOAL_MS);
     }
 
-    // Last month vs proportional goal (40h × days_in_month / 7)
     const lmRef      = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const lmY        = lmRef.getFullYear(), lmM = lmRef.getMonth();
     const lmDays     = new Date(lmY, lmM + 1, 0).getDate();
@@ -536,6 +717,15 @@ function updateWeekGoal() {
     } else {
         set('wk-remain', msHM(GOAL_MS - wkMs) + ' remaining');
     }
+}
+
+function updateDailyGoal() {
+    const ms  = todayMs();
+    const pct = Math.min(100, (ms / DAILY_GOAL_MS) * 100);
+    const bar = document.getElementById('daily-bar');
+    const rem = document.getElementById('daily-remain');
+    if (bar) { bar.style.width = pct + '%'; bar.className = 'progress-fill' + (pct >= 100 ? ' over' : ''); }
+    if (rem) rem.textContent = pct >= 100 ? 'Goal reached!' : msHM(Math.max(0, DAILY_GOAL_MS - ms)) + ' remaining';
 }
 
 // ─── Charts ───────────────────────────────────────────────────────────────────
@@ -713,23 +903,27 @@ function renderLog() {
         el.innerHTML = '<div class="empty-state">No sessions yet. Hit Start to begin tracking.</div>';
         return;
     }
-    const rows = [...d.sessions].reverse().slice(0, 100).map(s => `
+    const rows = [...d.sessions].reverse().slice(0, 100).map(s => {
+        const notesText = (s.notes || '').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        return `
         <tr data-id="${s.id}">
             <td>${new Date(s.startTime).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td>
             <td>${fmtTime(s.startTime)}</td>
             <td>${fmtTime(s.endTime)}</td>
             <td><span class="badge badge-blue">${msHM(s.workedMs)}</span></td>
             <td>${s.breakMs > 60000 ? '<span class="badge badge-yellow">'+msHM(s.breakMs)+'</span>' : '<span style="color:var(--muted)">—</span>'}</td>
+            <td style="color:var(--muted);font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${notesText}">${s.notes || '—'}</td>
             <td style="white-space:nowrap;">
                 <button class="del-btn" onclick="editSession('${s.id}')" title="Edit">✎</button>
                 <button class="del-btn" onclick="delSession('${s.id}')" title="Delete">✕</button>
             </td>
-        </tr>`).join('');
+        </tr>`;
+    }).join('');
     el.innerHTML = `
         <table class="session-table">
             <thead><tr>
                 <th>Date</th><th>Start</th><th>End</th>
-                <th>Worked</th><th>Break</th><th></th>
+                <th>Worked</th><th>Break</th><th>Notes</th><th></th>
             </tr></thead>
             <tbody>${rows}</tbody>
         </table>`;
@@ -744,13 +938,15 @@ function editSession(id) {
     const startStr  = pad(startDate.getHours()) + ':' + pad(startDate.getMinutes());
     const endStr    = pad(endDate.getHours())   + ':' + pad(endDate.getMinutes());
     const breakMin  = Math.round(s.breakMs / 60000);
+    const notesVal  = (s.notes || '').replace(/"/g, '&quot;');
     const row = document.querySelector(`tr[data-id="${id}"]`);
     if (!row) return;
     row.innerHTML = `
         <td>${new Date(s.startTime).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</td>
         <td><input type="time" id="es-${id}" value="${startStr}" style="${inputStyle}"></td>
         <td><input type="time" id="ee-${id}" value="${endStr}"   style="${inputStyle}"></td>
-        <td colspan="2"><input type="number" id="eb-${id}" value="${breakMin}" min="0" style="${inputStyle}width:56px;"> <span style="color:var(--muted);font-size:11px;">min break</span></td>
+        <td><input type="number" id="eb-${id}" value="${breakMin}" min="0" style="${inputStyle}width:56px;"> <span style="color:var(--muted);font-size:11px;">min break</span></td>
+        <td colspan="2"><input type="text" id="en-${id}" value="${notesVal}" placeholder="Notes..." style="${inputStyle}width:100%;"></td>
         <td style="white-space:nowrap;">
             <button class="btn btn-start" style="padding:3px 10px;font-size:12px;" onclick="saveSession('${id}',${s.startTime})">Save</button>
             <button class="btn btn-ghost"  style="padding:3px 10px;font-size:12px;" onclick="renderLog()">Cancel</button>
@@ -761,25 +957,27 @@ function saveSession(id, originalStartTs) {
     const startInput = document.getElementById(`es-${id}`);
     const endInput   = document.getElementById(`ee-${id}`);
     const breakInput = document.getElementById(`eb-${id}`);
+    const notesInput = document.getElementById(`en-${id}`);
     if (!startInput || !endInput) return;
 
     const [sh, sm] = startInput.value.split(':').map(Number);
     const [eh, em] = endInput.value.split(':').map(Number);
     const breakMs  = Math.max(0, (parseInt(breakInput.value) || 0)) * 60000;
+    const notes    = notesInput ? notesInput.value.trim() : '';
 
     const base = new Date(originalStartTs);
     base.setHours(0, 0, 0, 0);
 
     const newStart = new Date(base); newStart.setHours(sh, sm, 0, 0);
     const newEnd   = new Date(base); newEnd.setHours(eh, em, 0, 0);
-    if (newEnd <= newStart) newEnd.setDate(newEnd.getDate() + 1); // handle past midnight
+    if (newEnd <= newStart) newEnd.setDate(newEnd.getDate() + 1);
 
     const workedMs = Math.max(0, (newEnd.getTime() - newStart.getTime()) - breakMs);
 
     const d = db.load();
     const idx = d.sessions.findIndex(s => s.id === id);
     if (idx === -1) return;
-    d.sessions[idx] = { ...d.sessions[idx], startTime: newStart.getTime(), endTime: newEnd.getTime(), workedMs, breakMs };
+    d.sessions[idx] = { ...d.sessions[idx], startTime: newStart.getTime(), endTime: newEnd.getTime(), workedMs, breakMs, notes };
     db.save(d);
     refreshAll();
 }
@@ -802,13 +1000,14 @@ function clearAll() {
 function exportCSV() {
     const d = db.load();
     if (!d.sessions.length) { alert('No sessions to export.'); return; }
-    const rows = [['Date','Start','End','Worked (min)','Break (min)']];
+    const rows = [['Date','Start','End','Worked (min)','Break (min)','Notes']];
     d.sessions.forEach(s => rows.push([
         s.date,
         new Date(s.startTime).toLocaleTimeString(),
         new Date(s.endTime).toLocaleTimeString(),
         Math.round(s.workedMs / 60000),
-        Math.round(s.breakMs  / 60000)
+        Math.round(s.breakMs  / 60000),
+        '"' + (s.notes || '').replace(/"/g, '""') + '"'
     ]));
     const csv  = rows.map(r => r.join(',')).join('\n');
     const blob = new Blob([csv], {type:'text/csv'});
@@ -893,15 +1092,163 @@ function set(id, txt) { const e = document.getElementById(id); if (e) e.textCont
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
+// ─── Adjust Active Session ───────────────────────────────────────────────────
+function showAdjust() {
+    if (T.status === 'idle') return;
+    const workedMs = liveWorkedMs();
+    document.getElementById('adj-hours').value = Math.floor(workedMs / 3600000);
+    document.getElementById('adj-mins').value  = Math.floor((workedMs % 3600000) / 60000);
+    document.getElementById('adjust-wrap').style.display = 'block';
+    document.getElementById('btn-adjust').style.display = 'none';
+}
+
+function hideAdjust() {
+    document.getElementById('adjust-wrap').style.display = 'none';
+    if (T.status !== 'idle') document.getElementById('btn-adjust').style.display = 'inline-block';
+}
+
+function saveAdjust() {
+    if (T.status === 'idle') return;
+    const hours = parseInt(document.getElementById('adj-hours').value) || 0;
+    const mins  = parseInt(document.getElementById('adj-mins').value)  || 0;
+    const newWorkedMs = (hours * 60 + mins) * 60000;
+    if (newWorkedMs <= 0) { alert('Worked time must be greater than zero.'); return; }
+
+    // Shift the session start so that worked time = newWorkedMs from now
+    const now = Date.now();
+    T.sessionStart = now - newWorkedMs - T.totalBreakMs;
+    if (T.status === 'break') T.sessionStart -= (now - T.breakStart);
+    db.saveAct(T);
+    hideAdjust();
+    showToast('Session updated');
+}
+
+// ─── Idle Auto-Pause ─────────────────────────────────────────────────────────
+let lastActivityAt = Date.now();
+
+function getIdleMs() {
+    return (parseInt(localStorage.getItem(IDLE_MIN_KEY)) || 30) * 60000;
+}
+
+function saveIdleMin(input) {
+    const v = Math.max(1, Math.min(120, parseInt(input.value) || 10));
+    input.value = v;
+    localStorage.setItem(IDLE_MIN_KEY, v);
+}
+
+['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt =>
+    document.addEventListener(evt, () => { lastActivityAt = Date.now(); }, {passive: true}));
+
+let eodModalOpen = false;
+
+function checkIdle() {
+    if (T.status !== 'working') return;
+    if (eodModalOpen) return;
+    if (Date.now() - lastActivityAt > getIdleMs()) {
+        const hour = new Date().getHours();
+        if (hour >= 17) {
+            showEodModal();
+        } else {
+            timerBreak();
+            showToast('Auto-paused — no activity for ' + (getIdleMs() / 60000) + ' min');
+        }
+    }
+}
+
+function showEodModal() {
+    eodModalOpen = true;
+    timerBreak(); // pause while modal is open
+    const idleMin = Math.round((Date.now() - lastActivityAt) / 60000);
+    set('eod-msg', 'No activity for ' + idleMin + ' minute' + (idleMin !== 1 ? 's' : '') + '. It\'s after 5pm — has your day finished?');
+    document.getElementById('eod-modal').classList.add('show');
+}
+
+function eodJustPause() {
+    eodModalOpen = false;
+    document.getElementById('eod-modal').classList.remove('show');
+    // timer is already paused from showEodModal
+}
+
+function eodEndDay() {
+    eodModalOpen = false;
+    document.getElementById('eod-modal').classList.remove('show');
+    showStopModal();
+}
+
+// ─── Daily Start Reminder ─────────────────────────────────────────────────────
+let lastReminderDate = '';
+
+function getNotifyTime() {
+    return localStorage.getItem(NOTIFY_TIME_KEY) || '09:00';
+}
+
+function saveNotifyTime(input) {
+    localStorage.setItem(NOTIFY_TIME_KEY, input.value);
+}
+
+async function requestNotify() {
+    if (!('Notification' in window)) { alert('Browser notifications are not supported.'); return; }
+    const perm = await Notification.requestPermission();
+    updateNotifyBtn(perm);
+}
+
+function updateNotifyBtn(perm) {
+    const btn = document.getElementById('notify-btn');
+    if (!btn) return;
+    const p = perm || (typeof Notification !== 'undefined' ? Notification.permission : 'default');
+    btn.className = 'notify-btn' + (p === 'granted' ? ' granted' : p === 'denied' ? ' denied' : '');
+    btn.textContent = p === 'granted' ? 'Notifications on' : p === 'denied' ? 'Blocked by browser' : 'Enable notifications';
+}
+
+function checkDailyReminder() {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const now = new Date();
+    const todStr = fmtDate(now);
+    if (lastReminderDate === todStr) return;
+    if (T.status !== 'idle') { lastReminderDate = todStr; return; } // already working
+
+    const data = db.load();
+    if (data.sessions.some(s => s.date === todStr)) { lastReminderDate = todStr; return; } // already worked today
+
+    const [nh, nm] = getNotifyTime().split(':').map(Number);
+    const nowMins  = now.getHours() * 60 + now.getMinutes();
+    if (nowMins >= nh * 60 + nm) {
+        lastReminderDate = todStr;
+        new Notification('Work Tracker', {
+            body: "You haven't started your timer today — time to get tracking!",
+            icon: ''
+        });
+    }
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 4000);
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 restoreActive();
 syncButtons();
 refreshAll();
 tick();
 
+const _idleInput = document.getElementById('idle-min');
+if (_idleInput) _idleInput.value = parseInt(localStorage.getItem(IDLE_MIN_KEY)) || 30;
+
+const _notifyInput = document.getElementById('notify-time');
+if (_notifyInput) _notifyInput.value = getNotifyTime();
+updateNotifyBtn();
+
 setInterval(() => {
     tick();
     if (T.status !== 'idle') { updateStats(); }
+    checkIdle();
+    checkDailyReminder();
 }, 1000);
 
 setInterval(() => { updateChart(); renderLog(); }, 30000);
