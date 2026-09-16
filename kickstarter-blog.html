@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kickstarter Blog</title>
+<style>
+    :root {
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --card: #334155;
+        --border: #475569;
+        --accent: #38bdf8;
+        --green: #34d399;
+        --yellow: #fbbf24;
+        --red: #f87171;
+        --purple: #a78bfa;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        padding: 24px;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    /* Header */
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+    .header h1 { font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.5px; }
+    .header-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .header-right { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* Layout */
+    .layout { display: grid; gap: 18px; }
+    .row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .main { display: grid; grid-template-columns: 340px 1fr; gap: 18px; align-items: start; }
+
+    /* Cards */
+    .card { background: var(--surface); border-radius: var(--radius); padding: 24px; border: 1px solid rgba(71,85,105,0.6); }
+    .card-title { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; margin-bottom: 14px; }
+
+    /* Campaign card */
+    .campaign-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+    .campaign-name { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+    .campaign-tagline { font-size: 13px; color: var(--muted); margin-top: 3px; }
+    .pledge-row { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 6px; flex-wrap: wrap; }
+    .pledge-amount { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1.5px; color: var(--green); }
+    .pledge-goal { font-size: 14px; color: var(--muted); }
+    .progress-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .progress-label span:first-child { color: var(--text); font-weight: 600; }
+    .progress-label span:last-child { color: var(--muted); }
+    .progress-track { background: var(--card); border-radius: 99px; height: 9px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+    .progress-fill.over { background: linear-gradient(90deg, #34d399, #fbbf24); }
+
+    /* Stat cards */
+    .stat-card { display: flex; flex-direction: column; gap: 5px; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+    .stat-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .stat-sub { font-size: 12px; color: var(--muted); }
+
+    /* Buttons */
+    .btn {
+        padding: 10px 18px; border-radius: 8px; border: none;
+        font-size: 14px; font-weight: 600; cursor: pointer;
+        transition: transform 0.12s, opacity 0.12s;
+        display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); opacity: 0.88; }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #062030; }
+    .btn-publish { background: var(--green); color: #0d2b1e; }
+    .btn-danger  { background: var(--red); color: #fff; }
+    .btn-ghost   { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 7px 13px; font-size: 13px; }
+
+    /* Post list */
+    .list-card { padding: 18px; position: sticky; top: 24px; max-height: calc(100vh - 48px); display: flex; flex-direction: column; }
+    .search-input {
+        width: 100%; padding: 9px 12px; border-radius: 8px; font-size: 13px;
+        background: var(--bg); border: 1px solid var(--border); color: var(--text);
+        margin-bottom: 10px;
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+    .filters { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .filter-btn {
+        padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 600;
+        background: var(--card); color: var(--muted); border: 1px solid transparent; cursor: pointer;
+    }
+    .filter-btn.active { background: rgba(56,189,248,0.15); color: var(--accent); border-color: rgba(56,189,248,0.4); }
+    .post-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .post-item {
+        padding: 12px 13px; border-radius: 9px; background: var(--bg);
+        border: 1px solid transparent; cursor: pointer; transition: border-color 0.12s, background 0.12s;
+    }
+    .post-item:hover { border-color: var(--border); }
+    .post-item.active { border-color: var(--accent); background: rgba(56,189,248,0.07); }
+    .post-item-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; line-height: 1.3; }
+    .post-item-meta { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
+    .pill { padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; }
+    .pill-draft { background: rgba(251,191,36,0.14); color: var(--yellow); }
+    .pill-published { background: rgba(52,211,153,0.14); color: var(--green); }
+    .pill-tag { background: rgba(167,139,250,0.14); color: var(--purple); }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 28px 10px; line-height: 1.6; }
+
+    /* Editor */
+    .editor-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tabs { display: flex; gap: 4px; background: var(--bg); padding: 4px; border-radius: 9px; }
+    .tab { padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; background: none; border: none; color: var(--muted); cursor: pointer; }
+    .tab.active { background: var(--card); color: var(--text); }
+    .title-input {
+        width: 100%; padding: 12px 14px; border-radius: 9px; font-size: 20px; font-weight: 700;
+        background: var(--bg); border: 1px solid var(--border); color: var(--text); margin-bottom: 12px;
+        letter-spacing: -0.4px;
+    }
+    .meta-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+    .field select, .field input {
+        padding: 8px 11px; border-radius: 8px; font-size: 13px;
+        background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    }
+    .body-input {
+        width: 100%; min-height: 380px; padding: 16px; border-radius: 9px;
+        background: var(--bg); border: 1px solid var(--border); color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 14px; line-height: 1.7; resize: vertical;
+    }
+    .title-input:focus, .body-input:focus, .field select:focus, .field input:focus { outline: none; border-color: var(--accent); }
+    .editor-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
+    .word-count { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .saved-flash { font-size: 12px; color: var(--green); opacity: 0; transition: opacity 0.25s; }
+    .saved-flash.show { opacity: 1; }
+
+    /* Preview */
+    .preview { min-height: 380px; padding: 8px 4px; line-height: 1.75; font-size: 15px; }
+    .preview h1 { font-size: 26px; margin: 22px 0 10px; letter-spacing: -0.5px; }
+    .preview h2 { font-size: 21px; margin: 20px 0 9px; letter-spacing: -0.4px; }
+    .preview h3 { font-size: 17px; margin: 18px 0 8px; color: var(--accent); }
+    .preview p { margin: 0 0 14px; }
+    .preview ul, .preview ol { margin: 0 0 14px 22px; }
+    .preview li { margin-bottom: 6px; }
+    .preview a { color: var(--accent); }
+    .preview code { background: var(--bg); padding: 2px 6px; border-radius: 5px; font-size: 13px; font-family: ui-monospace, Menlo, monospace; }
+    .preview blockquote { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; margin: 0 0 14px; color: var(--muted); }
+    .preview hr { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+    .preview img { max-width: 100%; border-radius: 9px; }
+    .preview-head { border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; }
+    .preview-title { font-size: 28px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.2; }
+    .preview-meta { font-size: 12px; color: var(--muted); margin-top: 7px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    /* Modal */
+    .modal-back {
+        position: fixed; inset: 0; background: rgba(15,23,42,0.78);
+        display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50;
+    }
+    .modal-back.show { display: flex; }
+    .modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 26px; width: 100%; max-width: 460px; max-height: 90vh; overflow-y: auto; }
+    .modal h2 { font-size: 18px; margin-bottom: 18px; letter-spacing: -0.4px; }
+    .modal .field { margin-bottom: 14px; }
+    .modal .field input { width: 100%; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px; }
+
+    /* Toast */
+    .toast {
+        position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+        background: var(--card); border: 1px solid var(--border); color: var(--text);
+        padding: 11px 20px; border-radius: 99px; font-size: 13px; font-weight: 600;
+        opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 1000px) {
+        .row-4 { grid-template-columns: repeat(2, 1fr); }
+        .main { grid-template-columns: 1fr; }
+        .list-card { position: static; max-height: none; }
+        .post-list { max-height: 320px; }
+    }
+    @media (max-width: 560px) {
+        body { padding: 14px; }
+        .row-4 { grid-template-columns: 1fr; }
+        .card { padding: 18px; }
+    }
+</style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>Kickstarter Blog</h1>
+        <div class="header-sub" id="headerSub">Campaign updates &amp; build log</div>
+    </div>
+    <div class="header-right">
+        <button class="btn btn-ghost btn-sm" id="btnCampaign">Campaign settings</button>
+        <button class="btn btn-ghost btn-sm" id="btnExportMd">Export .md</button>
+        <button class="btn btn-ghost btn-sm" id="btnExportJson">Export .json</button>
+        <button class="btn btn-ghost btn-sm" id="btnImport">Import</button>
+        <button class="btn btn-primary btn-sm" id="btnNew">+ New update</button>
+    </div>
+</div>
+
+<div class="layout">
+
+    <div class="card">
+        <div class="campaign-head">
+            <div>
+                <div class="campaign-name" id="campName">Untitled Campaign</div>
+                <div class="campaign-tagline" id="campTagline">Add a tagline in campaign settings</div>
+            </div>
+            <div style="text-align:right">
+                <div class="stat-label">Days left</div>
+                <div class="stat-value" id="campDays">—</div>
+            </div>
+        </div>
+        <div class="pledge-row">
+            <div class="pledge-amount" id="campPledged">$0</div>
+            <div class="pledge-goal" id="campGoalText">of $0 goal</div>
+        </div>
+        <div class="progress-label">
+            <span id="campPct">0% funded</span>
+            <span id="campBackers">0 backers</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="campBar" style="width:0%"></div></div>
+    </div>
+
+    <div class="row-4">
+        <div class="card stat-card">
+            <div class="stat-label">Published</div>
+            <div class="stat-value" id="statPublished">0</div>
+            <div class="stat-sub" id="statPublishedSub">no updates yet</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">Drafts</div>
+            <div class="stat-value" id="statDrafts">0</div>
+            <div class="stat-sub" id="statDraftsSub">nothing in progress</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">Words written</div>
+            <div class="stat-value" id="statWords">0</div>
+            <div class="stat-sub" id="statWordsSub">across all updates</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-label">Last update</div>
+            <div class="stat-value" id="statLast">—</div>
+            <div class="stat-sub" id="statLastSub">backers like a rhythm</div>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="card list-card">
+            <input class="search-input" id="search" type="text" placeholder="Search updates…">
+            <div class="filters" id="filters">
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="published">Published</button>
+                <button class="filter-btn" data-filter="draft">Drafts</button>
+            </div>
+            <div class="post-list" id="postList"></div>
+        </div>
+
+        <div class="card" id="editorCard">
+            <div class="editor-head">
+                <div class="tabs">
+                    <button class="tab active" data-tab="write">Write</button>
+                    <button class="tab" data-tab="preview">Preview</button>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center">
+                    <span class="saved-flash" id="savedFlash">Saved</span>
+                    <button class="btn btn-ghost btn-sm" id="btnCopyMd">Copy markdown</button>
+                    <button class="btn btn-ghost btn-sm" id="btnCopyText">Copy plain text</button>
+                </div>
+            </div>
+
+            <div id="writeView">
+                <input class="title-input" id="postTitle" type="text" placeholder="Update title — e.g. &quot;We hit 100% in 9 hours&quot;">
+                <div class="meta-row">
+                    <div class="field">
+                        <label for="postTag">Tag</label>
+                        <select id="postTag">
+                            <option>Launch</option>
+                            <option>Milestone</option>
+                            <option>Stretch goal</option>
+                            <option>Production</option>
+                            <option>Design</option>
+                            <option>Shipping</option>
+                            <option>Behind the scenes</option>
+                            <option>Thank you</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="postStatus">Status</label>
+                        <select id="postStatus">
+                            <option value="draft">Draft</option>
+                            <option value="published">Published</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="postTemplate">Start from template</label>
+                        <select id="postTemplate">
+                            <option value="">— none —</option>
+                            <option value="launch">Launch day</option>
+                            <option value="milestone">Funding milestone</option>
+                            <option value="stretch">Stretch goal reveal</option>
+                            <option value="production">Production update</option>
+                            <option value="shipping">Shipping update</option>
+                            <option value="final">Final 48 hours</option>
+                        </select>
+                    </div>
+                </div>
+                <textarea class="body-input" id="postBody" placeholder="Write your update in Markdown…
+
+## What happened this week
+
+We locked the tooling for the enclosure and the first shots come off the line on Friday.
+
+- Injection mould: **done**
+- Firmware v0.9: in test
+- Packaging: art approved
+
+> Thank you for being here this early. It matters more than you know."></textarea>
+                <div class="editor-foot">
+                    <div class="word-count" id="wordCount">0 words · 0 min read</div>
+                    <div class="actions">
+                        <button class="btn btn-danger btn-sm" id="btnDelete">Delete</button>
+                        <button class="btn btn-ghost btn-sm" id="btnSave">Save draft</button>
+                        <button class="btn btn-publish btn-sm" id="btnPublish">Publish update</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="previewView" style="display:none">
+                <div class="preview-head">
+                    <div class="preview-title" id="pvTitle">Untitled update</div>
+                    <div class="preview-meta" id="pvMeta"></div>
+                </div>
+                <div class="preview" id="pvBody"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-back" id="campModal">
+    <div class="modal">
+        <h2>Campaign settings</h2>
+        <div class="field"><label for="mName">Project name</label><input id="mName" type="text" placeholder="e.g. Orbit Desk Lamp"></div>
+        <div class="field"><label for="mTagline">Tagline</label><input id="mTagline" type="text" placeholder="One line about the project"></div>
+        <div class="field"><label for="mGoal">Funding goal ($)</label><input id="mGoal" type="number" min="0" step="1" placeholder="25000"></div>
+        <div class="field"><label for="mPledged">Pledged so far ($)</label><input id="mPledged" type="number" min="0" step="1" placeholder="0"></div>
+        <div class="field"><label for="mBackers">Backers</label><input id="mBackers" type="number" min="0" step="1" placeholder="0"></div>
+        <div class="field"><label for="mEnd">Campaign end date</label><input id="mEnd" type="date"></div>
+        <div class="modal-actions">
+            <button class="btn btn-danger btn-sm" id="btnClearAll">Clear all data</button>
+            <button class="btn btn-ghost btn-sm" id="btnCampCancel">Cancel</button>
+            <button class="btn btn-primary btn-sm" id="btnCampSave">Save</button>
+        </div>
+    </div>
+</div>
+
+<input type="file" id="importFile" accept="application/json,.json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- Storage ---------------- */
+const POSTS_KEY = 'kb_posts_v1';
+const CAMP_KEY  = 'kb_campaign_v1';
+
+function loadPosts() {
+    try { const v = JSON.parse(localStorage.getItem(POSTS_KEY)); return Array.isArray(v) ? v : []; }
+    catch (e) { return []; }
+}
+function savePosts() { localStorage.setItem(POSTS_KEY, JSON.stringify(posts)); }
+
+function loadCampaign() {
+    const base = { name: '', tagline: '', goal: 0, pledged: 0, backers: 0, endDate: '' };
+    try { return Object.assign(base, JSON.parse(localStorage.getItem(CAMP_KEY)) || {}); }
+    catch (e) { return base; }
+}
+function saveCampaign() { localStorage.setItem(CAMP_KEY, JSON.stringify(campaign)); }
+
+let posts = loadPosts();
+let campaign = loadCampaign();
+let currentId = posts.length ? posts[0].id : null;
+let filter = 'all';
+let search = '';
+
+/* ---------------- Helpers ---------------- */
+const $ = id => document.getElementById(id);
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fmtMoney(n) {
+    return '$' + Math.round(Number(n) || 0).toLocaleString();
+}
+function fmtDate(ts) {
+    if (!ts) return '';
+    return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function relDays(ts) {
+    const days = Math.floor((startOfDay(Date.now()) - startOfDay(ts)) / 86400000);
+    if (days <= 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return days + 'd ago';
+}
+function startOfDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function wordsIn(text) { return (String(text).trim().match(/\S+/g) || []).length; }
+
+let toastTimer = null;
+function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function download(filename, text, type) {
+    const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function copyToClipboard(text, label) {
+    const done = () => toast(label + ' copied');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+        fallbackCopy(text, done);
+    }
+}
+function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed'); }
+    document.body.removeChild(ta);
+}
+
+/* ---------------- Markdown ---------------- */
+function safeUrl(url) {
+    return /^(https?:\/\/|mailto:|\/|#|\.\/)/i.test(url);
+}
+
+function inlineMd(s) {
+    return esc(s)
+        .replace(/`([^`]+)`/g, '<code>$1</code>')
+        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, url) => safeUrl(url) ? '<img src="' + url + '" alt="' + alt + '">' : alt)
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, text, url) => safeUrl(url) ? '<a href="' + url + '" target="_blank" rel="noopener">' + text + '</a>' : text)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+        .replace(/~~([^~]+)~~/g, '<s>$1</s>');
+}
+
+function renderMd(src) {
+    const lines = String(src || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    let listType = null, para = [];
+
+    const flushPara = () => {
+        if (para.length) { out.push('<p>' + inlineMd(para.join(' ')) + '</p>'); para = []; }
+    };
+    const closeList = () => {
+        if (listType) { out.push(listType === 'ul' ? '</ul>' : '</ol>'); listType = null; }
+    };
+
+    for (const raw of lines) {
+        const line = raw.trimEnd();
+
+        if (!line.trim()) { flushPara(); closeList(); continue; }
+
+        const h = line.match(/^(#{1,3})\s+(.*)$/);
+        if (h) { flushPara(); closeList(); out.push('<h' + h[1].length + '>' + inlineMd(h[2]) + '</h' + h[1].length + '>'); continue; }
+
+        if (/^(---|\*\*\*|___)\s*$/.test(line)) { flushPara(); closeList(); out.push('<hr>'); continue; }
+
+        const quote = line.match(/^>\s?(.*)$/);
+        if (quote) { flushPara(); closeList(); out.push('<blockquote>' + inlineMd(quote[1]) + '</blockquote>'); continue; }
+
+        const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+        if (ul) {
+            flushPara();
+            if (listType !== 'ul') { closeList(); out.push('<ul>'); listType = 'ul'; }
+            out.push('<li>' + inlineMd(ul[1]) + '</li>');
+            continue;
+        }
+
+        const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+        if (ol) {
+            flushPara();
+            if (listType !== 'ol') { closeList(); out.push('<ol>'); listType = 'ol'; }
+            out.push('<li>' + inlineMd(ol[1]) + '</li>');
+            continue;
+        }
+
+        closeList();
+        para.push(line.trim());
+    }
+    flushPara(); closeList();
+    return out.join('\n');
+}
+
+function mdToPlain(src) {
+    return String(src || '')
+        .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '$1')
+        .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1 ($2)')
+        .replace(/^#{1,6}\s+/gm, '')
+        .replace(/^>\s?/gm, '')
+        .replace(/^\s*[-*+]\s+/gm, '• ')
+        .replace(/\*\*([^*]+)\*\*/g, '$1')
+        .replace(/\*([^*]+)\*/g, '$1')
+        .replace(/`([^`]+)`/g, '$1')
+        .replace(/~~([^~]+)~~/g, '$1')
+        .trim();
+}
+
+/* ---------------- Templates ---------------- */
+const TEMPLATES = {
+    launch: () => ({
+        title: 'We are live on Kickstarter',
+        tag: 'Launch',
+        body: [
+            '## The campaign is live',
+            '',
+            'After months of work, ' + (campaign.name || 'the project') + ' is finally out in the world.',
+            '',
+            '**What you can back today**',
+            '',
+            '- The early-bird tier (limited quantity)',
+            '- The standard tier',
+            '- The two-pack for you and someone who will steal yours otherwise',
+            '',
+            '## Why this matters',
+            '',
+            'Write the one paragraph that explains the problem you set out to solve.',
+            '',
+            '> The first 48 hours decide how the algorithm treats a campaign. If you are reading this, sharing it is the single most useful thing you can do.',
+            '',
+            'Thank you for being here on day one.'
+        ].join('\n')
+    }),
+    milestone: () => ({
+        title: 'Funded',
+        tag: 'Milestone',
+        body: [
+            '## We hit the goal',
+            '',
+            fmtMoney(campaign.pledged) + ' pledged by ' + (campaign.backers || 0) + ' backers.',
+            '',
+            'Here is what being funded actually unlocks:',
+            '',
+            '1. Tooling gets ordered this week',
+            '2. The first production run is confirmed',
+            '3. Nothing about the delivery date changes — that was always the plan',
+            '',
+            '## What happens next',
+            '',
+            'Describe the next two weeks concretely. Dates beat adjectives.',
+            '',
+            'Thank you. Genuinely.'
+        ].join('\n')
+    }),
+    stretch: () => ({
+        title: 'Stretch goal unlocked',
+        tag: 'Stretch goal',
+        body: [
+            '## New stretch goal',
+            '',
+            '**At the next tier, every backer gets:**',
+            '',
+            '- The upgrade, at no extra cost',
+            '- No change to the shipping window',
+            '',
+            '## Why this one',
+            '',
+            'Explain how the upgrade was chosen and what it costs to add. Backers reward honesty about margins.',
+            '',
+            '---',
+            '',
+            'Current total: ' + fmtMoney(campaign.pledged) + ' from ' + (campaign.backers || 0) + ' backers.'
+        ].join('\n')
+    }),
+    production: () => ({
+        title: 'Production update',
+        tag: 'Production',
+        body: [
+            '## Where we are',
+            '',
+            '- Tooling: on track',
+            '- Firmware: in test',
+            '- Packaging: art approved',
+            '- Certification: submitted',
+            '',
+            '## What slipped, and why',
+            '',
+            'Say the hard part out loud. A delay explained early costs far less trust than a delay discovered late.',
+            '',
+            '## Next update',
+            '',
+            'Expect the next one in two weeks, with photos off the line.'
+        ].join('\n')
+    }),
+    shipping: () => ({
+        title: 'Shipping has started',
+        tag: 'Shipping',
+        body: [
+            '## Boxes are moving',
+            '',
+            'The first wave left the warehouse this week. Waves go out in the order pledges were made.',
+            '',
+            '**Before your package can ship**',
+            '',
+            '1. Confirm your address in your backer survey',
+            '2. Check the reward tier listed there is the one you expect',
+            '3. Reply to the survey email if anything looks wrong',
+            '',
+            'Tracking numbers arrive by email as each wave goes out.',
+            '',
+            '> If your address has changed since you pledged, tell us before your wave ships. After that we are chasing a parcel across a border.'
+        ].join('\n')
+    }),
+    final: () => ({
+        title: 'Final 48 hours',
+        tag: 'Milestone',
+        body: [
+            '## Two days left',
+            '',
+            'The campaign closes in 48 hours. After that, this pricing is gone — the retail price is higher and the early tiers do not come back.',
+            '',
+            '**If you have been waiting**',
+            '',
+            '- Late pledges are not guaranteed',
+            '- Add-ons close with the campaign',
+            '',
+            'Current total: ' + fmtMoney(campaign.pledged) + ' of the ' + fmtMoney(campaign.goal) + ' goal.',
+            '',
+            'Thank you for getting us here.'
+        ].join('\n')
+    })
+};
+
+/* ---------------- Post model ---------------- */
+function currentPost() { return posts.find(p => p.id === currentId) || null; }
+
+function newPost(seed) {
+    const now = Date.now();
+    const p = Object.assign({
+        id: uid(),
+        title: '',
+        body: '',
+        tag: 'Launch',
+        status: 'draft',
+        createdAt: now,
+        updatedAt: now,
+        publishedAt: null
+    }, seed || {});
+    posts.unshift(p);
+    currentId = p.id;
+    savePosts();
+    renderAll();
+    $('postTitle').focus();
+}
+
+function sortedPosts() {
+    return posts.slice().sort((a, b) => (b.publishedAt || b.updatedAt) - (a.publishedAt || a.updatedAt));
+}
+
+function visiblePosts() {
+    const q = search.trim().toLowerCase();
+    return sortedPosts().filter(p => {
+        if (filter !== 'all' && p.status !== filter) return false;
+        if (!q) return true;
+        return (p.title + ' ' + p.body + ' ' + p.tag).toLowerCase().includes(q);
+    });
+}
+
+let saveTimer = null;
+function commitEditor(flash) {
+    const p = currentPost();
+    if (!p) return;
+    p.title = $('postTitle').value;
+    p.body = $('postBody').value;
+    p.tag = $('postTag').value;
+    const nextStatus = $('postStatus').value;
+    if (nextStatus === 'published' && p.status !== 'published' && !p.publishedAt) p.publishedAt = Date.now();
+    if (nextStatus === 'draft') p.publishedAt = null;
+    p.status = nextStatus;
+    p.updatedAt = Date.now();
+    savePosts();
+    if (flash) {
+        const f = $('savedFlash');
+        f.classList.add('show');
+        setTimeout(() => f.classList.remove('show'), 1200);
+    }
+    renderList();
+    renderStats();
+}
+
+function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => commitEditor(true), 600);
+}
+
+function postMarkdown(p) {
+    const head = '# ' + (p.title || 'Untitled update') + '\n\n' +
+                 '_' + p.tag + ' · ' + (fmtDate(p.publishedAt || p.updatedAt) || 'unpublished') + '_\n\n';
+    return head + (p.body || '').trim() + '\n';
+}
+
+/* ---------------- Rendering ---------------- */
+function renderCampaign() {
+    $('campName').textContent = campaign.name || 'Untitled Campaign';
+    $('campTagline').textContent = campaign.tagline || 'Add a tagline in campaign settings';
+    $('headerSub').textContent = campaign.name ? campaign.name + ' — campaign updates & build log' : 'Campaign updates & build log';
+    document.title = campaign.name ? campaign.name + ' — Kickstarter Blog' : 'Kickstarter Blog';
+
+    const goal = Number(campaign.goal) || 0;
+    const pledged = Number(campaign.pledged) || 0;
+    const pct = goal > 0 ? (pledged / goal) * 100 : 0;
+
+    $('campPledged').textContent = fmtMoney(pledged);
+    $('campGoalText').textContent = goal > 0 ? 'of ' + fmtMoney(goal) + ' goal' : 'no goal set';
+    $('campPct').textContent = goal > 0 ? Math.round(pct) + '% funded' : '—';
+    $('campBackers').textContent = (Number(campaign.backers) || 0).toLocaleString() + ' backers';
+
+    const bar = $('campBar');
+    bar.style.width = Math.min(100, pct) + '%';
+    bar.classList.toggle('over', pct >= 100);
+
+    let daysText = '—';
+    if (campaign.endDate) {
+        const end = new Date(campaign.endDate + 'T23:59:59');
+        const diff = Math.ceil((end.getTime() - Date.now()) / 86400000);
+        daysText = diff > 0 ? String(diff) : 'Ended';
+    }
+    $('campDays').textContent = daysText;
+}
+
+function renderStats() {
+    const published = posts.filter(p => p.status === 'published');
+    const drafts = posts.filter(p => p.status === 'draft');
+    const words = posts.reduce((sum, p) => sum + wordsIn(p.body), 0);
+
+    $('statPublished').textContent = published.length;
+    $('statPublishedSub').textContent = published.length ? 'live for backers' : 'no updates yet';
+
+    $('statDrafts').textContent = drafts.length;
+    $('statDraftsSub').textContent = drafts.length ? 'waiting to go out' : 'nothing in progress';
+
+    $('statWords').textContent = words.toLocaleString();
+    $('statWordsSub').textContent = 'across ' + posts.length + ' update' + (posts.length === 1 ? '' : 's');
+
+    const last = published.slice().sort((a, b) => (b.publishedAt || 0) - (a.publishedAt || 0))[0];
+    if (last && last.publishedAt) {
+        $('statLast').textContent = relDays(last.publishedAt);
+        const gap = Math.floor((startOfDay(Date.now()) - startOfDay(last.publishedAt)) / 86400000);
+        $('statLastSub').textContent = gap >= 14 ? 'backers are wondering' : 'backers like a rhythm';
+    } else {
+        $('statLast').textContent = '—';
+        $('statLastSub').textContent = 'publish your first update';
+    }
+}
+
+function renderList() {
+    const list = $('postList');
+    const items = visiblePosts();
+    if (!items.length) {
+        list.innerHTML = '<div class="empty">' +
+            (posts.length ? 'No updates match this filter.' : 'No updates yet.<br>Hit <strong>+ New update</strong> to start your build log.') +
+            '</div>';
+        return;
+    }
+    list.innerHTML = items.map(p => {
+        const when = p.status === 'published' && p.publishedAt ? fmtDate(p.publishedAt) : 'edited ' + relDays(p.updatedAt).toLowerCase();
+        return '<div class="post-item' + (p.id === currentId ? ' active' : '') + '" data-id="' + p.id + '">' +
+               '<div class="post-item-title">' + esc(p.title || 'Untitled update') + '</div>' +
+               '<div class="post-item-meta">' +
+                   '<span class="pill ' + (p.status === 'published' ? 'pill-published' : 'pill-draft') + '">' + p.status + '</span>' +
+                   '<span class="pill pill-tag">' + esc(p.tag) + '</span>' +
+                   '<span>' + when + '</span>' +
+                   '<span>' + wordsIn(p.body) + 'w</span>' +
+               '</div></div>';
+    }).join('');
+}
+
+function renderEditor() {
+    const p = currentPost();
+    const disabled = !p;
+    ['postTitle', 'postBody', 'postTag', 'postStatus', 'postTemplate', 'btnSave', 'btnPublish', 'btnDelete', 'btnCopyMd', 'btnCopyText']
+        .forEach(id => { $(id).disabled = disabled; });
+
+    if (!p) {
+        $('postTitle').value = '';
+        $('postBody').value = '';
+        $('postTemplate').value = '';
+        renderWordCount();
+        return;
+    }
+    $('postTitle').value = p.title;
+    $('postBody').value = p.body;
+    $('postTag').value = p.tag;
+    $('postStatus').value = p.status;
+    $('btnPublish').textContent = p.status === 'published' ? 'Update published post' : 'Publish update';
+    renderWordCount();
+}
+
+function renderWordCount() {
+    const w = wordsIn($('postBody').value);
+    $('wordCount').textContent = w.toLocaleString() + ' word' + (w === 1 ? '' : 's') + ' · ' + Math.max(1, Math.round(w / 220)) + ' min read';
+}
+
+function renderPreview() {
+    const p = currentPost();
+    $('pvTitle').textContent = p && p.title ? p.title : 'Untitled update';
+    if (!p) { $('pvMeta').innerHTML = ''; $('pvBody').innerHTML = '<div class="empty">Nothing to preview.</div>'; return; }
+    $('pvMeta').innerHTML =
+        '<span class="pill ' + (p.status === 'published' ? 'pill-published' : 'pill-draft') + '">' + p.status + '</span>' +
+        '<span class="pill pill-tag">' + esc(p.tag) + '</span>' +
+        '<span>' + (p.status === 'published' && p.publishedAt ? fmtDate(p.publishedAt) : 'draft · edited ' + relDays(p.updatedAt).toLowerCase()) + '</span>' +
+        '<span>' + wordsIn(p.body) + ' words</span>';
+    $('pvBody').innerHTML = p.body.trim() ? renderMd(p.body) : '<div class="empty">This update has no body yet.</div>';
+}
+
+function renderAll() {
+    renderCampaign();
+    renderStats();
+    renderList();
+    renderEditor();
+    if ($('previewView').style.display !== 'none') renderPreview();
+}
+
+/* ---------------- Events ---------------- */
+$('postList').addEventListener('click', e => {
+    const item = e.target.closest('.post-item');
+    if (!item) return;
+    commitEditor(false);
+    currentId = item.dataset.id;
+    renderList();
+    renderEditor();
+    if ($('previewView').style.display !== 'none') renderPreview();
+});
+
+$('search').addEventListener('input', e => { search = e.target.value; renderList(); });
+
+$('filters').addEventListener('click', e => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    filter = btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderList();
+});
+
+document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+        const isPreview = tab.dataset.tab === 'preview';
+        document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+        $('writeView').style.display = isPreview ? 'none' : '';
+        $('previewView').style.display = isPreview ? '' : 'none';
+        if (isPreview) { commitEditor(false); renderPreview(); }
+    });
+});
+
+$('postTitle').addEventListener('input', scheduleSave);
+$('postBody').addEventListener('input', () => { renderWordCount(); scheduleSave(); });
+$('postTag').addEventListener('change', () => commitEditor(true));
+$('postStatus').addEventListener('change', () => { commitEditor(true); renderEditor(); });
+
+$('postTemplate').addEventListener('change', e => {
+    const key = e.target.value;
+    e.target.value = '';
+    if (!key || !TEMPLATES[key]) return;
+    const p = currentPost();
+    if (!p) return;
+    if ((p.title.trim() || p.body.trim()) && !confirm('Replace this update with the template? Current text will be lost.')) return;
+    const t = TEMPLATES[key]();
+    $('postTitle').value = t.title;
+    $('postBody').value = t.body;
+    $('postTag').value = t.tag;
+    commitEditor(true);
+    renderWordCount();
+});
+
+$('btnNew').addEventListener('click', () => { commitEditor(false); newPost(); });
+$('btnSave').addEventListener('click', () => { commitEditor(true); toast('Draft saved'); });
+
+$('btnPublish').addEventListener('click', () => {
+    const p = currentPost();
+    if (!p) return;
+    $('postStatus').value = 'published';
+    commitEditor(true);
+    renderEditor();
+    toast('Update published');
+});
+
+$('btnDelete').addEventListener('click', () => {
+    const p = currentPost();
+    if (!p) return;
+    if (!confirm('Delete "' + (p.title || 'Untitled update') + '"? This cannot be undone.')) return;
+    posts = posts.filter(x => x.id !== p.id);
+    const next = sortedPosts()[0];
+    currentId = next ? next.id : null;
+    savePosts();
+    renderAll();
+    toast('Update deleted');
+});
+
+$('btnCopyMd').addEventListener('click', () => {
+    commitEditor(false);
+    const p = currentPost();
+    if (p) copyToClipboard(postMarkdown(p), 'Markdown');
+});
+
+$('btnCopyText').addEventListener('click', () => {
+    commitEditor(false);
+    const p = currentPost();
+    if (p) copyToClipboard((p.title || 'Untitled update') + '\n\n' + mdToPlain(p.body), 'Plain text');
+});
+
+/* ---------------- Campaign settings ---------------- */
+function openCampaignModal() {
+    $('mName').value = campaign.name || '';
+    $('mTagline').value = campaign.tagline || '';
+    $('mGoal').value = campaign.goal || '';
+    $('mPledged').value = campaign.pledged || '';
+    $('mBackers').value = campaign.backers || '';
+    $('mEnd').value = campaign.endDate || '';
+    $('campModal').classList.add('show');
+}
+function closeCampaignModal() { $('campModal').classList.remove('show'); }
+
+$('btnCampaign').addEventListener('click', openCampaignModal);
+$('btnCampCancel').addEventListener('click', closeCampaignModal);
+$('campModal').addEventListener('click', e => { if (e.target === $('campModal')) closeCampaignModal(); });
+
+$('btnCampSave').addEventListener('click', () => {
+    campaign.name = $('mName').value.trim();
+    campaign.tagline = $('mTagline').value.trim();
+    campaign.goal = Number($('mGoal').value) || 0;
+    campaign.pledged = Number($('mPledged').value) || 0;
+    campaign.backers = Number($('mBackers').value) || 0;
+    campaign.endDate = $('mEnd').value;
+    saveCampaign();
+    closeCampaignModal();
+    renderCampaign();
+    toast('Campaign saved');
+});
+
+$('btnClearAll').addEventListener('click', () => {
+    if (!confirm('Delete every update and reset campaign settings? This cannot be undone.')) return;
+    posts = [];
+    campaign = { name: '', tagline: '', goal: 0, pledged: 0, backers: 0, endDate: '' };
+    currentId = null;
+    savePosts(); saveCampaign();
+    closeCampaignModal();
+    renderAll();
+    toast('Everything cleared');
+});
+
+/* ---------------- Export / Import ---------------- */
+function stamp() { return new Date().toISOString().slice(0, 10); }
+function slug(s) {
+    return String(s || 'kickstarter').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'kickstarter';
+}
+
+$('btnExportMd').addEventListener('click', () => {
+    commitEditor(false);
+    if (!posts.length) { toast('Nothing to export'); return; }
+    const goal = Number(campaign.goal) || 0;
+    const header = [
+        '# ' + (campaign.name || 'Kickstarter Blog'),
+        campaign.tagline ? '' : null,
+        campaign.tagline ? '_' + campaign.tagline + '_' : null,
+        '',
+        goal > 0 ? fmtMoney(campaign.pledged) + ' pledged of ' + fmtMoney(goal) + ' goal · ' + (campaign.backers || 0) + ' backers' : null,
+        '',
+        '---',
+        ''
+    ].filter(l => l !== null).join('\n');
+    const body = sortedPosts().map(p => postMarkdown(p) + '\n---\n').join('\n');
+    download(slug(campaign.name) + '-updates-' + stamp() + '.md', header + '\n' + body, 'text/markdown;charset=utf-8');
+    toast('Markdown exported');
+});
+
+$('btnExportJson').addEventListener('click', () => {
+    commitEditor(false);
+    const data = { version: 1, exportedAt: new Date().toISOString(), campaign: campaign, posts: posts };
+    download(slug(campaign.name) + '-blog-' + stamp() + '.json', JSON.stringify(data, null, 2), 'application/json');
+    toast('Backup exported');
+});
+
+$('btnImport').addEventListener('click', () => $('importFile').click());
+
+$('importFile').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        let data;
+        try { data = JSON.parse(reader.result); }
+        catch (err) { toast('That file is not valid JSON'); return; }
+        if (!data || !Array.isArray(data.posts)) { toast('No updates found in that file'); return; }
+        if (!confirm('Import ' + data.posts.length + ' update(s)? Updates with the same id are replaced.')) return;
+
+        const byId = new Map(posts.map(p => [p.id, p]));
+        data.posts.forEach(raw => {
+            if (!raw || typeof raw !== 'object') return;
+            const p = {
+                id: raw.id || uid(),
+                title: String(raw.title || ''),
+                body: String(raw.body || ''),
+                tag: String(raw.tag || 'Other'),
+                status: raw.status === 'published' ? 'published' : 'draft',
+                createdAt: Number(raw.createdAt) || Date.now(),
+                updatedAt: Number(raw.updatedAt) || Date.now(),
+                publishedAt: Number(raw.publishedAt) || null
+            };
+            byId.set(p.id, p);
+        });
+        posts = Array.from(byId.values());
+        if (data.campaign && typeof data.campaign === 'object') {
+            campaign = Object.assign(campaign, data.campaign);
+            saveCampaign();
+        }
+        const first = sortedPosts()[0];
+        currentId = first ? first.id : null;
+        savePosts();
+        renderAll();
+        toast('Imported ' + data.posts.length + ' update(s)');
+    };
+    reader.readAsText(file);
+});
+
+/* ---------------- Keyboard ---------------- */
+document.addEventListener('keydown', e => {
+    const meta = e.metaKey || e.ctrlKey;
+    if (meta && e.key === 's') { e.preventDefault(); commitEditor(true); toast('Saved'); }
+    if (meta && e.key === 'Enter') { e.preventDefault(); $('btnPublish').click(); }
+    if (e.key === 'Escape' && $('campModal').classList.contains('show')) closeCampaignModal();
+});
+
+window.addEventListener('beforeunload', () => commitEditor(false));
+
+/* ---------------- Init ---------------- */
+renderAll();
+if (!posts.length) newPost(TEMPLATES.launch());
+</script>
+</body>
+</html>
